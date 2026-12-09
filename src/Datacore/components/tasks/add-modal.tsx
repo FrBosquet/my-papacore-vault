@@ -4,7 +4,7 @@ import { getLS, setLS } from '../../utils/local-storage'
 import {
   getLastDayOfWeektag,
   getTaskWeekTagFromDate,
-  type WeekTag,
+  isWeekTag,
 } from '../../utils/tasks'
 import { createNewTask } from '../../utils/templater'
 import { getTodayDatetime } from '../../utils/time'
@@ -60,7 +60,7 @@ export const AddTaskModal = () => {
     })
     options.push({
       label: `Not assigned`,
-      value: undefined,
+      value: '',
     })
 
     return options
@@ -68,13 +68,19 @@ export const AddTaskModal = () => {
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault()
-    const formData = new FormData(e.target as HTMLFormElement)
+    const form = e.target as HTMLFormElement
+    const submitter = (e as SubmitEvent).submitter as HTMLElement | null
+    const shouldOpen = submitter?.dataset.action !== 'create-only'
+    const formData = new FormData(form)
     const title = formData.get('title') as string
     const projectPath = formData.get('project') as string
+    const rawWeekTag = (formData.get('week') as string | null) ?? ''
+    const weekTag = isWeekTag(rawWeekTag) ? rawWeekTag : undefined
 
-    setLS('papacore:task:last-project-path', projectPath as string)
+    setLS('papacore:task:last-project-path', projectPath)
+    // Remember the selection, including "Not assigned" (empty string)
+    setLS('papacore:task:last-week-tag', weekTag ?? '')
 
-    const weekTag = formData.get('week') as string
     const pathForQuery = projectPath.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
     const projectPage = dc.query<MarkdownPage>(
       `@page AND $path = "${pathForQuery}"`
@@ -89,8 +95,6 @@ export const AddTaskModal = () => {
           frontmatter.tags = projectPage.value('tags') as string[]
 
           if (weekTag) {
-            setLS('papacore:task:last-week-tag', weekTag as string)
-
             if (frontmatter.tags) {
               frontmatter.tags = [...(frontmatter.tags as string[]), weekTag]
             } else {
@@ -98,14 +102,17 @@ export const AddTaskModal = () => {
             }
 
             frontmatter.status = 'this-week'
-            frontmatter.due = getLastDayOfWeektag(weekTag as WeekTag)
+            frontmatter.due = getLastDayOfWeektag(weekTag)
           }
         })
       }
 
-      getLeaf('split').openFile(file)
+      if (shouldOpen) {
+        getLeaf('tab').openFile(file)
+      }
     }
 
+    form.reset()
     close()
   }
 
@@ -157,9 +164,19 @@ export const AddTaskModal = () => {
             ))}
           </select>
         </label>
-        <Button type="submit" icon="plus" className="w-auto">
-          Create
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            type="submit"
+            variant="ghost"
+            className="w-auto"
+            dataAttributes={{ 'data-action': 'create-only' }}
+          >
+            Crear sin abrir
+          </Button>
+          <Button type="submit" icon="plus" className="w-auto">
+            Create
+          </Button>
+        </div>
       </form>
     </Dialog>
   )
