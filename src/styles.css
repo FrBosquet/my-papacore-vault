@@ -167,3 +167,24 @@ dialog::backdrop {
     outline: inherit !important;
   }
 }
+
+/* Toolbar: host injected by <Toolbar> at the top of a note pane */
+.view-content:has(> .pc-toolbar-host) {
+  display: flex;
+  flex-direction: column;
+}
+
+.view-content:has(> .pc-toolbar-host) > :not(.pc-toolbar-host) {
+  min-height: 0;
+}
+
+.pc-toolbar-host {
+  flex-shrink: 0;
+}
+
+.view-content:has(> .markdown-reading-view[style*='display: none'])
+  > .pc-toolbar-host[data-view='reading'],
+.view-content:has(> .markdown-source-view[style*='display: none'])
+  > .pc-toolbar-host[data-view='source'] {
+  display: none;
+}

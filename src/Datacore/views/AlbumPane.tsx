@@ -1,5 +1,6 @@
 import { months } from '../components/music/utils'
 import { Button } from '../components/shared/button'
+import { Toolbar } from '../components/shared/toolbar'
 import { useFrontmatterState } from '../hooks/markdown'
 import { getFile, getLeaf } from '../utils/files'
 import { playSpotifyUrl, toSpotifyUri } from '../utils/spotify'
@@ -22,7 +23,7 @@ export const AlbumPane = () => {
   const canPlay = Boolean(albumUrl && toSpotifyUri(albumUrl))
 
   return (
-    <menu className="flex justify-start gap-3 px-2 py-2 items-center w-full bg-primary-950">
+    <Toolbar>
       <Button
         size="icon-xs"
         variant="ghost"
@@ -66,6 +67,6 @@ export const AlbumPane = () => {
           />
         ))}
       </div>
-    </menu>
+    </Toolbar>
   )
 }
