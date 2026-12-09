@@ -1,5 +1,5 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
-import type { IconName } from '../../icons'
+import type { IconName } from 'papacore'
 import { GameItem } from '../components/games/game-item'
 import { GameStudioModal } from '../components/games/game-studio/game-studio-modal'
 import { Card } from '../components/shared/card'

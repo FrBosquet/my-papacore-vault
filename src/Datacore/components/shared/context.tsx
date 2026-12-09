@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useRef } from 'preact/hooks'
-import type { IconName } from '../../../icons'
+import type { IconName } from 'papacore'
 import { classMerge } from '../../utils/classMerge'
 import { cva } from './class-variance-authority'
 

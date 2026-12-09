@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact'
-import type { IconName } from '../../../icons'
+import type { IconName } from 'papacore'
 import { classMerge } from '../../utils/classMerge'
 import { createFromTemplate, getFile, getLeaf } from '../../utils/files'
 import { cva } from './class-variance-authority'

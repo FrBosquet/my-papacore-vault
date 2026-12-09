@@ -7,7 +7,7 @@ module.exports = {
     }]
   ],
   plugins: [
-    './babel-plugins/transform-imports-exports.js',
-    './babel-plugins/transform-react-hooks.js'
+    './node_modules/papacore/dist/core/babel/transform-imports-exports.cjs',
+    './node_modules/papacore/dist/core/babel/transform-react-hooks.cjs'
   ]
 };

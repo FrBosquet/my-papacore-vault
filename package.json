@@ -20,7 +20,6 @@
     "install": "echo \"papacore install step skipped on pnpm i\"",
     "papacore:install": "papacore build",
     "config": "papacore config",
-    "generate:icons": "papacore generate-icons",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
@@ -53,10 +52,7 @@
     "preact": "^10.27.2",
     "tailwindcss": "^4.1.16",
     "ts-jest": "^29.4.5",
-    "ts-loader": "^9.5.4",
-    "typescript": "^5.9.3",
-    "webpack": "^5.102.1",
-    "webpack-cli": "^6.0.1"
+    "typescript": "^5.9.3"
   },
   "dependencies": {
     "@blacksmithgu/datacore": "^0.1.24"

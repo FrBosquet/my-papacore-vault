@@ -1,6 +1,6 @@
 import type { MarkdownListItem, MarkdownPage } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
-import type { IconName } from '../../../icons'
+import type { IconName } from 'papacore'
 import { getDailyNoteDatetime } from '../../utils/files'
 import { calculateStreak, getProgress, type ProgressFn } from '../../utils/logs'
 import {

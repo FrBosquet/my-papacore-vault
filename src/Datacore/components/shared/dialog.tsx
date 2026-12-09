@@ -1,6 +1,6 @@
 import type { RefObject } from 'preact'
 import { useEffect, useRef } from 'preact/hooks'
-import type { IconName } from '../../../icons'
+import type { IconName } from 'papacore'
 import { classMerge } from '../../utils/classMerge'
 import { Button, type Props as ButtonProps } from './button'
 
