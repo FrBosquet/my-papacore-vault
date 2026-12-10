@@ -1,26 +1,97 @@
+import type { Link as LinkType } from '@blacksmithgu/datacore'
+import type { DateTime } from 'luxon'
 import { months } from '../components/music/utils'
 import { Button } from '../components/shared/button'
+import type { ContextOption } from '../components/shared/context'
+import { ContextMenu } from '../components/shared/context'
 import { Toolbar } from '../components/shared/toolbar'
 import { useFrontmatterState } from '../hooks/markdown'
-import { getFile, getLeaf } from '../utils/files'
-import { playSpotifyUrl, toSpotifyUri } from '../utils/spotify'
+import { getFile, getFileName, getLeaf } from '../utils/files'
+import { openSpotifyUrl, playSpotifyUrl, toSpotifyUri } from '../utils/spotify'
 import { getTodayDatetime } from '../utils/time'
 
 const STARS = [1, 2, 3, 4, 5] as const
 
-const getCurrentListeningPeriod = () => {
-  const today = getTodayDatetime()
-  return `${today.year} ${months[today.month - 1]}`
+const SHORT_MONTHS = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+]
+
+const toListeningPeriod = (date: DateTime) => {
+  return `${date.year} ${months[date.month - 1]}`
+}
+
+// Listening is stored as `YYYY Month` (e.g. `2024 October`).
+const formatListeningPeriod = (listening: string) => {
+  const [year, monthName] = listening.split(' ')
+  const monthIndex = months.indexOf(monthName)
+
+  if (!year || monthIndex === -1) return listening
+
+  return `${SHORT_MONTHS[monthIndex]} ${year}`
 }
 
 export const AlbumPane = () => {
-  const currentPeriod = getCurrentListeningPeriod()
+  const currentFile = dc.useCurrentFile()
+  const today = getTodayDatetime()
+  const currentPeriod = toListeningPeriod(today)
+  const previousPeriod = toListeningPeriod(today.minus({ months: 1 }))
+
   const [listening, setListening] = useFrontmatterState<string>('Listening')
   const [albumUrl] = useFrontmatterState<string>('album')
+  const [artists] = useFrontmatterState<LinkType[]>('artist')
+  const [year] = useFrontmatterState<number>('year')
   const [rawRating, setRating] = useFrontmatterState<number>('My rating')
+
   const rating = Number(rawRating) || 0
+  const hasListening = Boolean(listening)
   const isThisMonth = listening === currentPeriod
-  const canPlay = Boolean(albumUrl && toSpotifyUri(albumUrl))
+  const hasSpotifyUrl = Boolean(albumUrl && toSpotifyUri(albumUrl))
+  const artistLinks = Array.isArray(artists) ? artists : []
+
+  const options: ContextOption[] = []
+
+  if (hasListening && !isThisMonth) {
+    options.push({
+      icon: 'calendar-check',
+      label: 'Asignar a este mes',
+      action: () => setListening(currentPeriod),
+    })
+  }
+
+  if (!hasListening) {
+    options.push({
+      icon: 'calendar-minus',
+      label: 'Asignar al mes anterior',
+      action: () => setListening(previousPeriod),
+    })
+  }
+
+  if (hasListening) {
+    options.push({
+      icon: 'calendar-x',
+      label: 'Desasignar mes',
+      action: () => setListening(undefined),
+    })
+  }
+
+  if (hasSpotifyUrl && albumUrl) {
+    options.push({
+      icon: 'external-link',
+      label: 'Ver álbum en Spotify',
+      action: () => openSpotifyUrl(albumUrl),
+    })
+  }
 
   return (
     <Toolbar>
@@ -38,22 +109,53 @@ export const AlbumPane = () => {
       <Button
         size="icon-xs"
         icon="play"
-        disabled={!canPlay}
+        disabled={!hasSpotifyUrl}
         onClick={() => {
           if (albumUrl) {
             playSpotifyUrl(albumUrl)
           }
         }}
       />
-      <Button
-        size="sm"
-        icon={isThisMonth ? 'calendar-check' : 'calendar-plus'}
-        disabled={isThisMonth}
-        onClick={() => setListening(currentPeriod)}
-      >
-        Este mes
-      </Button>
+      {artistLinks.map((artist) => (
+        <Button
+          key={artist.path}
+          size="sm"
+          variant="ghost"
+          icon="user-round"
+          tooltip="Ver artista"
+          className="normal-case"
+          onClick={(e) => {
+            dc.app.workspace.openLinkText(
+              artist.path,
+              currentFile.$path,
+              e.ctrlKey || e.metaKey
+            )
+          }}
+        >
+          {getFileName(artist.path)}
+        </Button>
+      ))}
+      {year && (
+        <span className="flex items-center gap-1 text-xs text-primary-500">
+          <dc.Icon icon="calendar" className="size-3" />
+          {year}
+        </span>
+      )}
       <div className="flex-1" />
+      {hasListening && listening ? (
+        <span className="flex items-center gap-1 text-xs text-primary-500">
+          <dc.Icon icon="calendar-check" className="size-3" />
+          Escuchado en {formatListeningPeriod(listening)}
+        </span>
+      ) : (
+        <Button
+          size="sm"
+          icon="calendar-plus"
+          onClick={() => setListening(currentPeriod)}
+        >
+          Este mes
+        </Button>
+      )}
       <div className="flex">
         {STARS.map((value) => (
           <Button
@@ -67,6 +169,15 @@ export const AlbumPane = () => {
           />
         ))}
       </div>
+      {options.length > 0 && (
+        <ContextMenu
+          variant="plain"
+          className="flex size-5 items-center justify-center"
+          options={options as [ContextOption, ...ContextOption[]]}
+        >
+          <dc.Icon icon="ellipsis-vertical" className="size-3" />
+        </ContextMenu>
+      )}
     </Toolbar>
   )
 }

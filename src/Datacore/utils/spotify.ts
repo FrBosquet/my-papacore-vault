@@ -75,6 +75,19 @@ const openSpotifyUri = (uri: string) => {
 }
 
 /**
+ * Open the album or playlist in the Spotify app without starting playback.
+ */
+export const openSpotifyUrl = (url: string) => {
+  const uri = toSpotifyUri(url)
+  if (!uri) {
+    return false
+  }
+
+  openSpotifyUri(uri)
+  return true
+}
+
+/**
  * Hand the album to the Spotify desktop app and start playback.
  * `?go=1` / window.open only opens a page; macOS needs the app URI (and
  * AppleScript `play track` to actually start audio).
