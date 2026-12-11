@@ -2,7 +2,6 @@ import type { MarkdownPage } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
 import type { ComponentChildren } from 'preact'
 import { classMerge } from '../../utils/classMerge'
-import { trashPage } from '../../utils/files'
 import {
   getFrontmatterValue,
   setPageFrontmatterValue,
@@ -14,6 +13,8 @@ import {
   getWeekFromTag,
   getWeekFromTags,
   isCarryoverTag,
+  isDiscarded,
+  moveToDiscarded,
   moveToDone,
   moveToInReview,
   moveToOngoing,
@@ -77,6 +78,8 @@ const WeekBadge = ({
     ? getTaskWeekTagFromDate(getDateFromWeekTag(weekTag).plus({ weeks: 1 }))
     : undefined
 
+  const discarded = isDiscarded(task)
+
   const options: [ContextOption, ...ContextOption[]] = [
     {
       icon: 'calendar-plus',
@@ -89,11 +92,17 @@ const WeekBadge = ({
       action: () => updater('push-forward'),
     },
     { type: 'divider' },
-    {
-      icon: 'trash',
-      label: 'Descartar',
-      action: () => updater('discard'),
-    },
+    discarded
+      ? {
+          icon: 'archive-restore',
+          label: 'Recuperar',
+          action: () => updater('restore'),
+        }
+      : {
+          icon: 'trash',
+          label: 'Descartar',
+          action: () => updater('discard'),
+        },
   ]
 
   return (
@@ -211,6 +220,7 @@ const TaskTimeline = ({ task }: { task: MarkdownPage }) => {
 
   if (status === 'done') return null
   if (status === 'backlog') return null
+  if (isDiscarded(task)) return null
 
   return (
     <section
@@ -278,6 +288,7 @@ export const TaskRow = ({
   }, [parent])
 
   const isDone = status === 'done'
+  const discarded = isDiscarded(task)
   const target = dc.useMemo(() => {
     const candidate = targetWeek ?? getTodayDatetime()
 
@@ -313,14 +324,12 @@ export const TaskRow = ({
         addToWeek(task, nextWeekTag)
         break
       }
-      case 'discard': {
-        const confirmed = confirm(
-          `¿Descartar "${task.$name}"? Se borrará la nota.`
-        )
-        if (!confirmed) return
-        void trashPage(task.$file)
+      case 'discard':
+        moveToDiscarded(task)
         break
-      }
+      case 'restore':
+        removeFromWeek(task)
+        break
     }
   }
 
@@ -341,11 +350,11 @@ export const TaskRow = ({
         <p
           className={classMerge(
             'text-primary-300 text-xs whitespace-nowrap',
-            done && 'text-green-500'
+            done && !discarded && 'text-green-500'
           )}
         >
           {done
-            ? `Completado ${done.toLocaleString()}`
+            ? `${discarded ? 'Descartado' : 'Completado'} ${done.toLocaleString()}`
             : getContextualUpdateLabel(task.$mtime)}
         </p>
         {(project || (!done && due)) && (
@@ -367,7 +376,7 @@ export const TaskRow = ({
             'flex-1 min-w-0 break-words',
             isOngoing ? 'text-contrast-200 font-bold' : 'text-primary-300',
             done && 'text-green-600',
-            isDone && 'line-through text-primary-600'
+            (isDone || discarded) && 'line-through text-primary-600'
           )}
         >
           {task.$name}

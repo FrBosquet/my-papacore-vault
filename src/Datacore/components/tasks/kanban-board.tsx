@@ -3,6 +3,7 @@ import { getFrontmatterValue } from '../../utils/markdown'
 import {
   addToWeek,
   getTaskWeekTagFromDate,
+  isDiscarded,
   moveToDone,
   moveToInReview,
   moveToOngoing,
@@ -56,6 +57,7 @@ export const KanbanBoard = ({
     }
 
     tasks.forEach((task) => {
+      if (isDiscarded(task)) return
       const status = getFrontmatterValue<(typeof STATUSES)[number]>(
         task,
         'status'

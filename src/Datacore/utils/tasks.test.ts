@@ -7,6 +7,7 @@ import {
   getLastDayOfWeektag,
   getPathFromTag,
   getTagFromFileName,
+  getTasksByMoment,
   getTaskWeekTagFromDate,
   groupTasksByDoneRecency,
   isCarryoverTag,
@@ -143,6 +144,42 @@ describe('tasks utils', () => {
         'Octubre tarde',
         'Octubre pronto',
       ])
+    })
+  })
+
+  describe('getTasksByMoment', () => {
+    it('keeps discarded tasks out of every other bucket', () => {
+      const task = (name: string, frontmatter: Record<string, unknown>) =>
+        ({
+          $name: name,
+          $frontmatter: Object.fromEntries(
+            Object.entries(frontmatter).map(([key, value]) => [key, { value }])
+          ),
+        }) as MarkdownPage
+
+      const buckets = getTasksByMoment(
+        [
+          task('Pendiente', { status: 'backlog' }),
+          task('Esta semana', { status: 'this-week', tags: ['2026-W50'] }),
+          task('Descartada', {
+            status: 'discarded',
+            done: DateTime.fromISO('2026-12-10'),
+          }),
+          task('Descartada con semana', {
+            status: 'discarded',
+            tags: ['2026-W50'],
+          }),
+        ],
+        '2026-W50'
+      )
+
+      expect(buckets.discarded.map((item) => item.$name)).toEqual([
+        'Descartada',
+        'Descartada con semana',
+      ])
+      expect(buckets.nonWeek.map((item) => item.$name)).toEqual(['Pendiente'])
+      expect(buckets.present.map((item) => item.$name)).toEqual(['Esta semana'])
+      expect(buckets.past).toEqual([])
     })
   })
 })

@@ -23,6 +23,7 @@ export type TaskMenuAction =
   | 'done'
   | 'push-forward'
   | 'discard'
+  | 'restore'
 
 export const getTaskContextOptions = ({
   task,
@@ -115,6 +116,15 @@ export const getTaskContextOptions = ({
   if (weekOptions.length > 0) {
     options.push({ type: 'divider' }, ...weekOptions)
   }
+
+  options.push(
+    { type: 'divider' },
+    {
+      icon: 'trash',
+      label: 'Descartar',
+      action: () => updater('discard'),
+    }
+  )
 
   return options
 }

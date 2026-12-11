@@ -51,10 +51,8 @@ export const ProjectManager = () => {
     @file AND path("Kanban/Tasks") AND parent = [[${thisProject.$name}]]
   `)
 
-  const { past, present, future, nonWeek, carryOver } = getTasksByMoment(
-    subtasks,
-    getTaskWeekTagFromDate(getTodayDatetime())
-  )
+  const { past, present, future, nonWeek, carryOver, discarded } =
+    getTasksByMoment(subtasks, getTaskWeekTagFromDate(getTodayDatetime()))
   const pastGroups = groupTasksByDoneRecency(past)
   const { ref: pastDialogRef } = useDialog()
 
@@ -158,6 +156,17 @@ export const ProjectManager = () => {
             <PastTaskGroups groups={pastGroups} />
           </Scroller>
         </>
+      )}
+
+      {discarded.length > 0 && (
+        <details>
+          <summary className="uppercase p-0 m-0 text-sm tracking-wide font-semibold text-theme-accent cursor-pointer">
+            Discarded tasks: ({discarded.length})
+          </summary>
+          <Scroller className="max-h-56 mt-2">
+            <PastTaskGroups groups={groupTasksByDoneRecency(discarded)} />
+          </Scroller>
+        </details>
       )}
     </Card>
   )

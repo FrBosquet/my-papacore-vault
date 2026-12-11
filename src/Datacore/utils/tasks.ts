@@ -18,6 +18,13 @@ export const STATUS_ORDER = [
   'ongoing',
 ] as const
 
+// Discarded tasks are kept as notes but left out of every task flow
+// except the project view, which lists them in their own section.
+export const DISCARDED_STATUS = 'discarded'
+
+export const isDiscarded = (task: MarkdownPage) =>
+  getFrontmatterValue<string>(task, 'status') === DISCARDED_STATUS
+
 export type WeekTag = `${number}-W${string}`
 export type CarryoverTag = `carryover-${WeekTag}`
 
@@ -173,6 +180,15 @@ export const moveToDone = (task: MarkdownPage) => {
   setPageFrontmatterValue(task, 'status', 'done')
 }
 
+export const moveToDiscarded = (task: MarkdownPage) => {
+  setPageFrontmatterValue(task, 'status', DISCARDED_STATUS)
+  setPageFrontmatterValue(task, 'done', getTodayDatetime())
+  setPageFrontmatterValue(task, 'due', undefined)
+  setPageFrontmatterValue(task, 'tags', (current) => {
+    return (current as string[])?.filter((tag) => !isWeekTag(tag)) ?? []
+  })
+}
+
 const getDoneDate = (task: MarkdownPage): DateTime | undefined => {
   const done = getFrontmatterValue<DateTime | string>(task, 'done')
   if (!done) return undefined
@@ -253,6 +269,11 @@ export const taskSorter = (a: MarkdownPage, b: MarkdownPage) => {
 export const getTasksByMoment = (tasks: MarkdownPage[], reference: WeekTag) => {
   return tasks.reduce(
     (acc, task) => {
+      if (isDiscarded(task)) {
+        acc.discarded.push(task)
+        return acc
+      }
+
       const week = getWeekFromTags(task)
       const isDone = getFrontmatterValue(task, 'done')
 
@@ -289,6 +310,7 @@ export const getTasksByMoment = (tasks: MarkdownPage[], reference: WeekTag) => {
       carryOver: [] as MarkdownPage[],
       present: [] as MarkdownPage[],
       future: [] as MarkdownPage[],
+      discarded: [] as MarkdownPage[],
     }
   )
 }

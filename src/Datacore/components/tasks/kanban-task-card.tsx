@@ -7,6 +7,7 @@ import {
   getTaskWeekTagFromDate,
   getWeekFromTag,
   getWeekFromTags,
+  moveToDiscarded,
   removeFromWeek,
   type STATUSES,
 } from '../../utils/tasks'
@@ -84,6 +85,9 @@ export const KanbanTaskCard = ({
         break
       case 'push-forward':
         addToWeek(task, getTaskWeekTagFromDate(target.plus({ weeks: 1 })))
+        break
+      case 'discard':
+        moveToDiscarded(task)
         break
     }
   }
