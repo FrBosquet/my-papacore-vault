@@ -52,8 +52,8 @@ importers:
         specifier: 1.10.2-1
         version: 1.10.2-1(@codemirror/state@6.5.0)(@codemirror/view@6.38.1)
       papacore:
-        specifier: ^0.2.4
-        version: 0.2.4(@blacksmithgu/datacore@0.1.24(@types/react@19.2.2)(preact@10.27.2)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(supports-color@8.1.1))(jiti@2.6.1)(preact@10.27.2)(supports-color@8.1.1)
+        specifier: ^0.3.0
+        version: 0.3.0(@blacksmithgu/datacore@0.1.24(@types/react@19.2.2)(preact@10.27.2)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(supports-color@8.1.1))(jiti@2.6.1)(preact@10.27.2)(supports-color@8.1.1)
       postcss:
         specifier: ^8.5.6
         version: 8.5.6
@@ -1782,8 +1782,8 @@ packages:
   package-json-from-dist@1.0.1:
     resolution: {integrity: sha512-UEZIS3/by4OC8vL3P2dTXRETpebLI2NiI5vIrjaD/5UtrkFX/tNbwjTSRAGC/+7CAo2pIcBaRgWmcBBHcsaCIw==}
 
-  papacore@0.2.4:
-    resolution: {integrity: sha512-P23wHOl5aFX26XkifSl72U2tUiZEsBTU0Yo7+/Q5Vz/DFJcjz+erSLOEmlKtv/vLoaFA02R0DWjqZMRQoY/Rtw==}
+  papacore@0.3.0:
+    resolution: {integrity: sha512-e2kDzWNFQdmSV/cZBFxa8d6meXw5n1XEd3O8FtcEySFfhEPYei+SYo6zYoDUHVULKkoYFcyVjnstP4nlUVJf3A==}
     hasBin: true
     peerDependencies:
       '@blacksmithgu/datacore': '*'
@@ -4262,7 +4262,7 @@ snapshots:
 
   package-json-from-dist@1.0.1: {}
 
-  papacore@0.2.4(@blacksmithgu/datacore@0.1.24(@types/react@19.2.2)(preact@10.27.2)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(supports-color@8.1.1))(jiti@2.6.1)(preact@10.27.2)(supports-color@8.1.1):
+  papacore@0.3.0(@blacksmithgu/datacore@0.1.24(@types/react@19.2.2)(preact@10.27.2)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(supports-color@8.1.1))(jiti@2.6.1)(preact@10.27.2)(supports-color@8.1.1):
     dependencies:
       '@babel/core': 7.28.4(supports-color@8.1.1)
       '@babel/preset-react': 7.27.1(@babel/core@7.28.4(supports-color@8.1.1))(supports-color@8.1.1)
