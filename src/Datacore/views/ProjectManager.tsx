@@ -1,4 +1,6 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
+import type { IconName } from 'papacore'
+import type { ComponentChildren } from 'preact'
 import { Button } from '../components/shared/button'
 import { Card } from '../components/shared/card'
 import { Dialog, useDialog } from '../components/shared/dialog'
@@ -30,6 +32,65 @@ const PastTaskGroups = ({ groups }: { groups: DoneTaskGroup[] }) => (
   </>
 )
 
+const TaskHistorySection = ({
+  title,
+  icon,
+  tasks,
+  defaultOpen = false,
+  actions,
+}: {
+  title: string
+  icon: IconName
+  tasks: MarkdownPage[]
+  defaultOpen?: boolean
+  actions?: ComponentChildren
+}) => {
+  const [open, setOpen] = dc.useState(defaultOpen)
+  const { ref: dialogRef } = useDialog()
+  const groups = groupTasksByDoneRecency(tasks)
+
+  return (
+    <section>
+      <header className="flex items-center justify-between">
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={open ? 'chevron-down' : 'chevron-right'}
+          className="px-0 text-sm text-theme-accent hover:text-theme-accent-hover"
+          onClick={() => setOpen((current) => !current)}
+        >
+          {title}: ({tasks.length})
+        </Button>
+        <div className="flex items-center gap-1">
+          <Dialog
+            title={`${title} (${tasks.length})`}
+            icon={icon}
+            dialogRef={dialogRef}
+            className="h-[calc(100vh-2rem)]"
+            triggerProps={{
+              icon: 'expand',
+              size: 'icon',
+              variant: 'ghost',
+              label: null,
+              tooltip: 'Ver todas',
+            }}
+          >
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <PastTaskGroups groups={groups} />
+            </div>
+          </Dialog>
+          {actions}
+        </div>
+      </header>
+      {open && (
+        <Scroller className="max-h-56 mt-2">
+          <PastTaskGroups groups={groups} />
+        </Scroller>
+      )}
+    </section>
+  )
+}
+
 export const ProjectManager = () => {
   const thisProject = dc.useCurrentFile()
   const handleAddTask = async (e: Event) => {
@@ -53,8 +114,6 @@ export const ProjectManager = () => {
 
   const { past, present, future, nonWeek, carryOver, discarded } =
     getTasksByMoment(subtasks, getTaskWeekTagFromDate(getTodayDatetime()))
-  const pastGroups = groupTasksByDoneRecency(past)
-  const { ref: pastDialogRef } = useDialog()
 
   const handleMarkAllDone = () => {
     past.forEach((task) => {
@@ -120,53 +179,29 @@ export const ProjectManager = () => {
       )}
 
       {past.length > 0 && (
-        <>
-          <header className="flex items-center justify-between">
-            <h3 className="uppercase p-0 m-0 text-sm tracking-wide font-semibold text-theme-accent">
-              Past tasks: ({past.length})
-            </h3>
-            <div className="flex items-center gap-1">
-              <Dialog
-                title={`Past tasks (${past.length})`}
-                icon="history"
-                dialogRef={pastDialogRef}
-                className="h-[calc(100vh-2rem)]"
-                triggerProps={{
-                  icon: 'expand',
-                  size: 'icon',
-                  variant: 'ghost',
-                  label: null,
-                  tooltip: 'Ver todas',
-                }}
-              >
-                <div className="min-h-0 flex-1 overflow-y-auto">
-                  <PastTaskGroups groups={pastGroups} />
-                </div>
-              </Dialog>
-              <Button
-                iconRight="chevron-down"
-                size="sm"
-                onClick={handleMarkAllDone}
-              >
-                Mark all done
-              </Button>
-            </div>
-          </header>
-          <Scroller className="max-h-56">
-            <PastTaskGroups groups={pastGroups} />
-          </Scroller>
-        </>
+        <TaskHistorySection
+          title="Past tasks"
+          icon="history"
+          tasks={past}
+          defaultOpen
+          actions={
+            <Button
+              iconRight="chevron-down"
+              size="sm"
+              onClick={handleMarkAllDone}
+            >
+              Mark all done
+            </Button>
+          }
+        />
       )}
 
       {discarded.length > 0 && (
-        <details>
-          <summary className="uppercase p-0 m-0 text-sm tracking-wide font-semibold text-theme-accent cursor-pointer">
-            Discarded tasks: ({discarded.length})
-          </summary>
-          <Scroller className="max-h-56 mt-2">
-            <PastTaskGroups groups={groupTasksByDoneRecency(discarded)} />
-          </Scroller>
-        </details>
+        <TaskHistorySection
+          title="Discarded tasks"
+          icon="trash"
+          tasks={discarded}
+        />
       )}
     </Card>
   )
