@@ -1,8 +1,8 @@
-import type { ComponentChildren } from 'preact'
 import type { IconName } from 'papacore'
+import type { ComponentChildren } from 'preact'
 import { classMerge } from '../../utils/classMerge'
+import { classVariants } from '../../utils/classVariants'
 import { createFromTemplate, getFile, getLeaf } from '../../utils/files'
-import { cva } from './class-variance-authority'
 import { useLongPress } from './use-long-press'
 
 type Props = {
@@ -31,7 +31,7 @@ type Props = {
       }
   )
 
-const getVariant = cva({
+const getVariant = classVariants({
   base: 'no-underline flex items-center gap-2',
   variants: {
     default:
@@ -116,7 +116,11 @@ export const Link = ({
       // Same markup as dc.Link: Obsidian shows its page preview on hover for
       // `a.internal-link[data-href]`. Our classes are !important, so they win
       // over Obsidian's link styles. Clicks stay ours (stopPropagation above).
-      className={classMerge(path ? 'internal-link' : undefined, variantValue, className)}
+      className={classMerge(
+        path ? 'internal-link' : undefined,
+        variantValue,
+        className
+      )}
       data-href={path}
       href={path}
       rel="noopener"

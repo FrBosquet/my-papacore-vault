@@ -1,8 +1,8 @@
+import type { IconName } from 'papacore'
 import type { ComponentChildren } from 'preact'
 import { useRef } from 'preact/hooks'
-import type { IconName } from 'papacore'
 import { classMerge } from '../../utils/classMerge'
-import { cva } from './class-variance-authority'
+import { classVariants } from '../../utils/classVariants'
 
 export type ContextOption =
   | {
@@ -21,7 +21,7 @@ type Props = {
   variant?: Parameters<typeof getVariant>[0]
 }
 
-const getVariant = cva({
+const getVariant = classVariants({
   base: 'appearance-none bg-transparent border-none rounded-none p-0 m-0 cursor-pointer backdrop:bg-primary-950 shadow-none',
   variants: {
     default:

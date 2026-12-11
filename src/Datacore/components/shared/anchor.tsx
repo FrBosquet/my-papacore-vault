@@ -1,9 +1,9 @@
 import type { Link } from '@blacksmithgu/datacore'
 import type { ComponentChildren } from 'preact'
 import { classMerge } from '../../utils/classMerge'
-import { cva } from './class-variance-authority'
+import { classVariants } from '../../utils/classVariants'
 
-const getVariant = cva({
+const getVariant = classVariants({
   base: '[&_a]:no-underline [&_a]:contents [&_a]:font-[weight:inherit] [&_a]:text-inherit',
   variants: {
     default: '',
