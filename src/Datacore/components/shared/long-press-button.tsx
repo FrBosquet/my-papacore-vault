@@ -1,4 +1,4 @@
-import { useLongPress } from './use-long-press'
+import { useLongPress } from '../../hooks/use-long-press'
 
 type LongPressButtonProps = {
   ariaLabel: string
@@ -26,7 +26,7 @@ export const LongPressButton = ({
     consumeLongPress,
   } = useLongPress<HTMLButtonElement>({ onLongPress })
 
-  const handlePointerUp: preact.JSX.MouseEventHandler<
+  const handlePointerUp: preact.JSX.PointerEventHandler<
     HTMLButtonElement
   > = async (event) => {
     handlePointerUpFromLongPress(event)

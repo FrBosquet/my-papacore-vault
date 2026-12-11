@@ -1,5 +1,9 @@
 import { DateTime } from 'luxon'
-import { getContextualUpdateLabel, getDoneRecency } from './time'
+import {
+  getContextualUpdateLabel,
+  getDoneRecency,
+  getTodayString,
+} from './time'
 
 describe('getDoneRecency', () => {
   const now = DateTime.fromISO('2026-11-12T12:00:00', { zone: 'local' })
@@ -58,5 +62,16 @@ describe('getContextualUpdateLabel', () => {
     expect(label('2026-06-01T08:00:00')).toBe('Actualizado hace 5 meses')
     expect(label('2025-11-11T08:00:00')).toBe('Actualizado el año pasado')
     expect(label('2024-01-01T08:00:00')).toBe('Actualizado hace 2 años')
+  })
+})
+
+describe('getTodayString', () => {
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('uses the local date, not the UTC one, right after midnight', () => {
+    jest.useFakeTimers().setSystemTime(new Date(2026, 2, 1, 0, 30))
+    expect(getTodayString()).toBe('2026-03-01')
   })
 })

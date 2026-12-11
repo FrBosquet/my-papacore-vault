@@ -3,7 +3,7 @@ import type { DateTime } from 'luxon'
 import {
   useFileFrontmatterState,
   useFrontmatterState,
-} from '../../hooks/markdown'
+} from '../../hooks/frontmatter'
 import { classMerge } from '../../utils/classMerge'
 import {
   createFromTemplate,

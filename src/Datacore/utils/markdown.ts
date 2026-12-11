@@ -37,23 +37,32 @@ export const setPageFrontmatterValue = async <T extends Literal>(
 
   if (!file) return
 
-  await dc.app.fileManager.processFrontMatter(file, (frontmatter) => {
-    const currentValue = frontmatter[key]
+  await dc.app.fileManager.processFrontMatter(
+    file,
+    (frontmatter: Record<string, unknown>) => {
+      const currentValue = frontmatter[key] as T | undefined
 
-    const newValue = typeof value === 'function' ? value(currentValue) : value
+      const newValue =
+        typeof value === 'function'
+          ? (value as (currentValue: T | undefined) => T | undefined)(
+              currentValue
+            )
+          : value
 
-    if (!newValue && newValue !== 0 && newValue !== false) {
-      delete frontmatter[key]
-    } else if (
-      typeof newValue === 'object' &&
-      'isLuxonDatetime' in newValue &&
-      newValue.isLuxonDatetime
-    ) {
-      frontmatter[key] = newValue.toISODate()
-    } else {
-      frontmatter[key] = newValue
+      if (!newValue && newValue !== 0 && newValue !== false) {
+        delete frontmatter[key]
+      } else if (
+        typeof newValue === 'object' &&
+        newValue !== null &&
+        'isLuxonDatetime' in newValue &&
+        newValue.isLuxonDatetime
+      ) {
+        frontmatter[key] = newValue.toISODate()
+      } else {
+        frontmatter[key] = newValue
+      }
     }
-  })
+  )
 }
 
 /**

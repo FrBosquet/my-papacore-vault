@@ -1,8 +1,11 @@
 import type { DateTime } from 'luxon'
 
+/** Today as `YYYY-MM-DD` in the user's local timezone */
 export const getTodayString = () => {
   const today = new Date()
-  return today.toISOString().split('T')[0]
+  const month = (today.getMonth() + 1).toString().padStart(2, '0')
+  const day = today.getDate().toString().padStart(2, '0')
+  return `${today.getFullYear()}-${month}-${day}`
 }
 
 export const getTodayDatetime = () => {

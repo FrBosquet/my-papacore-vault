@@ -5,7 +5,7 @@ import { AlbumDialog } from '../components/music/albums-dialog'
 import { SongViz } from '../components/music/song-viz'
 import { buildAlbumHierarchy, type YearString } from '../components/music/utils'
 import { Button } from '../components/shared/button'
-import { useFrontmatterState } from '../hooks/markdown'
+import { useFrontmatterState } from '../hooks/frontmatter'
 
 export const Music = () => {
   const [mode, setMode] = useFrontmatterState<'song' | 'album'>('mode', 'album')

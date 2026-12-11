@@ -1,14 +1,24 @@
+import type { JSX } from 'preact'
+import { useRef } from 'preact/hooks'
+
 type UseLongPressOptions = {
   onLongPress?: () => void | Promise<void>
+  /** Milliseconds the pointer must stay down. Default 500 */
   delay?: number
 }
 
+/**
+ * Detect a long press on an element.
+ * Spread the handlers on the element and call consumeLongPress() in your
+ * click handler: it returns true (once) when the click ended a long press,
+ * so you can skip the regular click action.
+ */
 export const useLongPress = <TElement extends HTMLElement>({
   onLongPress,
   delay = 500,
 }: UseLongPressOptions) => {
-  const timerRef = dc.useRef<number | null>(null)
-  const longPressFiredRef = dc.useRef(false)
+  const timerRef = useRef<number | null>(null)
+  const longPressFiredRef = useRef(false)
 
   const clearTimer = () => {
     if (timerRef.current != null) {
@@ -17,7 +27,7 @@ export const useLongPress = <TElement extends HTMLElement>({
     }
   }
 
-  const handlePointerDown: preact.JSX.MouseEventHandler<TElement> = () => {
+  const handlePointerDown: JSX.PointerEventHandler<TElement> = () => {
     if (!onLongPress) return
 
     longPressFiredRef.current = false
@@ -27,11 +37,11 @@ export const useLongPress = <TElement extends HTMLElement>({
     }, delay)
   }
 
-  const handlePointerUp: preact.JSX.MouseEventHandler<TElement> = () => {
+  const handlePointerUp: JSX.PointerEventHandler<TElement> = () => {
     clearTimer()
   }
 
-  const handlePointerLeave: preact.JSX.MouseEventHandler<TElement> = () => {
+  const handlePointerLeave: JSX.PointerEventHandler<TElement> = () => {
     clearTimer()
   }
 

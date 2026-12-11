@@ -1,9 +1,9 @@
 import type { IconName } from 'papacore'
 import type { ComponentChildren } from 'preact'
+import { useLongPress } from '../../hooks/use-long-press'
 import { classMerge } from '../../utils/classMerge'
 import { classVariants } from '../../utils/classVariants'
 import { createFromTemplate, getFile, getLeaf } from '../../utils/files'
-import { useLongPress } from './use-long-press'
 
 type Props = {
   children?: ComponentChildren
