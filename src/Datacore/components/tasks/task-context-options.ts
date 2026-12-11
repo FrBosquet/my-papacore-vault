@@ -30,11 +30,13 @@ export const getTaskContextOptions = ({
   weekTag,
   updater,
   openAnnotateDialog,
+  openClaude,
 }: {
   task: MarkdownPage
   weekTag?: WeekTag
   updater: (action: TaskMenuAction) => void
   openAnnotateDialog: () => void
+  openClaude: () => void
 }): [ContextOption, ...ContextOption[]] => {
   const currentWeekTag = getWeekFromTags(task)
   const nextWeekTag = getTaskWeekTagFromDate(
@@ -66,6 +68,11 @@ export const getTaskContextOptions = ({
       icon: 'notebook-pen',
       label: 'Anotar',
       action: () => openAnnotateDialog(),
+    },
+    {
+      icon: 'bot',
+      label: 'Trabajar con Claude',
+      action: () => openClaude(),
     },
   ]
 

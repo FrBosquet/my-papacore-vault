@@ -34,6 +34,7 @@ import {
   type TaskMenuAction,
 } from './task-context-options'
 import { getWeekColorClass } from './week-color'
+import { ClaudeTaskDialog, useClaudeTask } from './claude-task-dialog'
 
 type Updater = (action: TaskMenuAction) => void
 
@@ -42,11 +43,13 @@ const WeekBadge = ({
   weekTag,
   updater,
   openAnnotateDialog,
+  openClaude,
 }: {
   task: MarkdownPage
   weekTag?: WeekTag
   updater: Updater
   openAnnotateDialog: () => void
+  openClaude: () => void
 }) => {
   const currentWeekTag = getWeekFromTags(task)
 
@@ -59,6 +62,7 @@ const WeekBadge = ({
       weekTag,
       updater,
       openAnnotateDialog,
+      openClaude,
     })
 
     return (
@@ -90,6 +94,11 @@ const WeekBadge = ({
       icon: 'calendar-arrow-up',
       label: nextWeekTag ? `La que viene (${nextWeekTag})` : 'La que viene',
       action: () => updater('push-forward'),
+    },
+    {
+      icon: 'bot',
+      label: 'Trabajar con Claude',
+      action: () => openClaude(),
     },
     { type: 'divider' },
     discarded
@@ -271,6 +280,7 @@ export const TaskRow = ({
   showCarryButton?: boolean
 }) => {
   const { ref: dialogRef, open: openAnnotateDialog, close } = useDialog()
+  const claude = useClaudeTask(task)
 
   const due = getFrontmatterValue<DateTime>(task, 'due')
   const done = getFrontmatterValue<DateTime>(task, 'done')
@@ -370,6 +380,7 @@ export const TaskRow = ({
           weekTag={targetWeekTag}
           updater={handleUpdateTask}
           openAnnotateDialog={openAnnotateDialog}
+          openClaude={claude.launch}
         />
         <p
           className={classMerge(
@@ -407,6 +418,7 @@ export const TaskRow = ({
       <Dialog dialogRef={dialogRef} hideTrigger>
         <LogAnnotationForm targetPage={task} onSubmit={() => close()} />
       </Dialog>
+      <ClaudeTaskDialog task={task} dialog={claude.dialog} />
     </Link>
   )
 }

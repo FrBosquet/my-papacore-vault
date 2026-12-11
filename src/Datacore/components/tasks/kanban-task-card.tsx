@@ -28,6 +28,7 @@ import {
   type TaskMenuAction,
 } from './task-context-options'
 import { getWeekColorClass } from './week-color'
+import { ClaudeTaskDialog, useClaudeTask } from './claude-task-dialog'
 
 interface Props {
   task: MarkdownPage
@@ -59,6 +60,7 @@ export const KanbanTaskCard = ({
   }, [parent])
 
   const { ref: dialogRef, open, close } = useDialog()
+  const claude = useClaudeTask(task)
   const isDone = status === 'done'
   const isInReview = status === 'in-review'
   const isCompleted = isInReview || isDone
@@ -97,6 +99,7 @@ export const KanbanTaskCard = ({
     weekTag: targetWeekTag,
     updater: handleUpdateTask,
     openAnnotateDialog: open,
+    openClaude: claude.launch,
   })
 
   return (
@@ -105,6 +108,7 @@ export const KanbanTaskCard = ({
         <ModalHeader>{task.$name}</ModalHeader>
         <LogAnnotationForm targetPage={task} onSubmit={close} />
       </Dialog>
+      <ClaudeTaskDialog task={task} dialog={claude.dialog} />
       <div className="relative">
         <button
           data-dragging={isDragging}
