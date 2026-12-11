@@ -113,7 +113,11 @@ export const Link = ({
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       onPointerLeave={handlePointerLeave}
-      className={classMerge(variantValue, className)}
+      // Same markup as dc.Link: Obsidian shows its page preview on hover for
+      // `a.internal-link[data-href]`. Our classes are !important, so they win
+      // over Obsidian's link styles. Clicks stay ours (stopPropagation above).
+      className={classMerge(path ? 'internal-link' : undefined, variantValue, className)}
+      data-href={path}
       href={path}
       rel="noopener"
       target="_blank"
