@@ -115,10 +115,10 @@ export const ProjectManager = () => {
   const { past, present, future, nonWeek, carryOver, discarded } =
     getTasksByMoment(subtasks, getTaskWeekTagFromDate(getTodayDatetime()))
 
+  const inReview = past.filter((task) => task.value('status') === 'in-review')
+
   const handleMarkAllDone = () => {
-    past.forEach((task) => {
-      if (task.value('status') === 'in-review') moveToDone(task)
-    })
+    inReview.forEach(moveToDone)
   }
 
   return (
@@ -185,13 +185,15 @@ export const ProjectManager = () => {
           tasks={past}
           defaultOpen
           actions={
-            <Button
-              iconRight="chevron-down"
-              size="sm"
-              onClick={handleMarkAllDone}
-            >
-              Mark all done
-            </Button>
+            inReview.length > 0 && (
+              <Button
+                iconRight="chevron-down"
+                size="sm"
+                onClick={handleMarkAllDone}
+              >
+                Mark all done
+              </Button>
+            )
           }
         />
       )}
