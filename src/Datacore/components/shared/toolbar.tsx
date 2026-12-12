@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { classMerge } from '../../utils/classMerge'
 
+// Styled in styles.css: keep those rules if you rename it
 const HOST_CLASS = 'pc-toolbar-host'
 
 type ContextProviderProps = {
@@ -59,11 +60,13 @@ class Portal extends dc.preact.Component<PortalProps> {
 // The same editor is moved between Live Preview and reading view.
 type ViewWithMetadataEditor = {
   containerEl: HTMLElement
-  metadataEditor?: { setCollapse: (collapsed: boolean, animate?: boolean) => void }
+  metadataEditor?: {
+    setCollapse: (collapsed: boolean, animate?: boolean) => void
+  }
 }
 
 const collapseProperties = (viewContent: HTMLElement) => {
-  dc.app.workspace.iterateAllLeaves((leaf) => {
+  dc.app.workspace.iterateAllLeaves((leaf: { view: unknown }) => {
     const view = leaf.view as unknown as ViewWithMetadataEditor
     if (view.containerEl.contains(viewContent)) {
       view.metadataEditor?.setCollapse(true, false)
@@ -71,19 +74,30 @@ const collapseProperties = (viewContent: HTMLElement) => {
   })
 }
 
-type HostState ={ kind: 'pending' } | { kind: 'inline' } | { kind: 'portal'; el: HTMLElement }
+type HostState =
+  | { kind: 'pending' }
+  | { kind: 'inline' }
+  | { kind: 'portal'; el: HTMLElement }
 
 type ToolbarProps = {
   children?: ComponentChildren
   className?: string
+  /** Collapse the note's properties while the toolbar is shown. Default true */
+  collapseNoteProperties?: boolean
 }
 
 /**
- * Bar pinned to the top of the note's pane, above the title.
- * Falls back to rendering inline when the block is not in a note pane
- * (embeds, hover popovers, canvas...).
+ * Bar pinned to the top of the note's pane, above the title, that stays
+ * visible while the note scrolls. Falls back to rendering inline when the
+ * block is not in a note pane (embeds, hover popovers, canvas...).
+ *
+ * Needs the `.pc-toolbar-host` rules from the template's styles.css.
  */
-export const Toolbar = ({ children, className }: ToolbarProps) => {
+export const Toolbar = ({
+  children,
+  className,
+  collapseNoteProperties = true,
+}: ToolbarProps) => {
   const anchorRef = useRef<HTMLSpanElement>(null)
   const [host, setHost] = useState<HostState>({ kind: 'pending' })
 
@@ -105,7 +119,7 @@ export const Toolbar = ({ children, className }: ToolbarProps) => {
     viewContent.prepend(el)
     setHost({ kind: 'portal', el })
 
-    collapseProperties(viewContent)
+    if (collapseNoteProperties) collapseProperties(viewContent)
 
     return () => {
       el.remove()
@@ -115,7 +129,7 @@ export const Toolbar = ({ children, className }: ToolbarProps) => {
   const bar = (
     <menu
       className={classMerge(
-        'flex justify-start gap-3 px-2 py-2 m-0 items-center w-full bg-primary-950',
+        'flex justify-start gap-3 px-2 py-2 m-0 items-center w-full bg-surface border-b border-border',
         className
       )}
     >

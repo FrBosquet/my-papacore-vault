@@ -296,8 +296,10 @@ const HabitToggle = ({
   return (
     <LongPressButton
       ariaLabel={tooltipContent ?? habit.label}
-      isDone={optimisticIsDone}
-      faded={faded}
+      dataAttributes={{
+        'data-is-done': String(Boolean(optimisticIsDone)),
+        'data-faded': String(Boolean(faded)),
+      }}
       onClick={handleClick}
       onLongPress={handleLongPress}
       className="aspect-square flex-col flex items-center justify-center h-auto text-xs gap-2 cursor-pointer data-[is-done=true]:bg-theme-accent data-[is-done=true]:text-primary-950 rounded-none border-none bg-primary-900 shadow-none data-[faded=true]:opacity-50 relative"

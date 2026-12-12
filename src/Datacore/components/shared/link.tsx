@@ -5,40 +5,14 @@ import { classMerge } from '../../utils/classMerge'
 import { classVariants } from '../../utils/classVariants'
 import { createFromTemplate, getFile, getLeaf } from '../../utils/files'
 
-type Props = {
-  children?: ComponentChildren
-  className?: string
-  wrapperClassName?: string
-  icon?: IconName
-  iconClassName?: string
-  tooltip?: string
-  variant?: Parameters<typeof getVariant>[0]
-  size?: Parameters<typeof getVariant>[1]
-  onLongPress?: () => void | Promise<void>
-} & (
-  | { path?: never; onClick?: never; href: string }
-  | { path: string; onClick?: never; href?: never }
-  | { path?: never; onClick: (e: MouseEvent) => void; href?: never }
-) &
-  (
-    | {
-        createIfNotExists: true
-        template?: string
-      }
-    | {
-        createIfNotExists?: false
-        template?: never
-      }
-  )
-
 const getVariant = classVariants({
-  base: 'no-underline flex items-center gap-2',
+  base: 'no-underline flex items-center gap-2 cursor-pointer transition-colors',
   variants: {
     default:
-      'uppercase p-0 m-0 text-sm tracking-wide font-semibold text-theme-accent hover:text-theme-contrast transition-all overflow-hidden w-full flex items-center gap-2',
-    plain: 'text-primary-300 hover:text-contrast-300 hover:bg-contrast-950',
+      'uppercase p-0 m-0 text-sm tracking-wide font-semibold text-accent hover:text-link-hover overflow-hidden w-full',
+    plain: 'text-muted hover:text-fg hover:bg-hover',
     button:
-      'bg-theme-accent text-primary-950 hover:bg-theme-accent-hover tracking-wide disabled:bg-theme-accent-disabled disabled:cursor-not-allowed active:bg-white active:text-theme-disabled relative rounded-none cursor-pointer h-auto uppercase font-semibold transition-colors py-1 flex gap-2 items-center',
+      'bg-accent text-on-accent hover:bg-accent-hover relative rounded-none h-auto uppercase font-semibold tracking-wide py-1 px-2 text-sm',
   },
   sizes: {
     default: '',
@@ -47,6 +21,47 @@ const getVariant = classVariants({
   },
 })
 
+export type Props = {
+  children?: ComponentChildren
+  className?: string
+  icon?: IconName
+  iconClassName?: string
+  tooltip?: string
+  variant?: Parameters<typeof getVariant>[0]
+  size?: Parameters<typeof getVariant>[1]
+  onLongPress?: () => void | Promise<void>
+} & (
+  | {
+      /** External URL, opened in the browser */
+      href: string
+      path?: never
+      onClick?: never
+    }
+  | {
+      /** Vault file path with extension, e.g. `Notes/Hello.md` */
+      path: string
+      onClick?: never
+      href?: never
+    }
+  | { path?: never; onClick: (e: MouseEvent) => void; href?: never }
+) &
+  (
+    | {
+        /** Create the note when it does not exist yet */
+        createIfNotExists: true
+        /** Template name in `Templates/`, without extension. Empty note if omitted */
+        template?: string
+      }
+    | {
+        createIfNotExists?: false
+        template?: never
+      }
+  )
+
+/**
+ * Link to a vault note, an external URL or an action.
+ * Ctrl/Cmd + click opens the note in a new tab.
+ */
 export const Link = ({
   path,
   href,
@@ -71,14 +86,11 @@ export const Link = ({
   } = useLongPress<HTMLAnchorElement>({ onLongPress })
 
   const handleClick = async (e: MouseEvent) => {
-    if (consumeLongPress()) {
-      e.preventDefault()
-      e.stopPropagation()
-      return
-    }
-
     e.preventDefault()
     e.stopPropagation()
+
+    // The click that ends a long press should not also navigate
+    if (consumeLongPress()) return
 
     if (onClick) {
       onClick(e)
@@ -94,12 +106,13 @@ export const Link = ({
       let file = getFile(path)
 
       if (!file) {
-        if (!createIfNotExists || !template) return
+        if (!createIfNotExists) return
 
-        await createFromTemplate(path, template)
-        file = getFile(path)
+        file = template
+          ? await createFromTemplate(path, template)
+          : await dc.app.vault.create(path, '')
 
-        if (!file) throw new Error(`Failed to create file: ${path}`)
+        if (!file) return
       }
 
       const isCtrlPressed = e.ctrlKey || e.metaKey
@@ -122,7 +135,7 @@ export const Link = ({
         className
       )}
       data-href={path}
-      href={path}
+      href={href ?? path}
       rel="noopener"
       target="_blank"
       aria-label={tooltip}

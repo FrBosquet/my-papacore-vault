@@ -9,8 +9,8 @@ import {
   type Props as DialogProps,
   useDialog,
 } from '../../shared/dialog'
-import { InputField, type InputOnChange } from '../input-field'
-import { Tabs } from '../tabs'
+import { InputField, type InputOnChange } from '../../shared/input-field'
+import { Tabs } from '../../shared/tabs'
 import type { HltbProfile } from './hltb-profile'
 import { HLTBTab } from './hltb-tab'
 import { InstantGamingTab } from './instant-gaming-tab'

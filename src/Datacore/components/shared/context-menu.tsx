@@ -14,31 +14,30 @@ export type ContextOption =
       type: 'divider'
     }
 
-type Props = {
-  children: ComponentChildren
-  options: [ContextOption, ...ContextOption[]]
-  className?: string
-  variant?: Parameters<typeof getVariant>[0]
-}
-
 const getVariant = classVariants({
-  base: 'appearance-none bg-transparent border-none rounded-none p-0 m-0 cursor-pointer backdrop:bg-primary-950 shadow-none',
+  base: 'appearance-none bg-transparent border-none rounded-none p-0 m-0 cursor-pointer shadow-none transition-colors flex items-center gap-2',
   variants: {
-    default:
-      'uppercase p-0 m-0 text-sm tracking-wide font-semibold text-theme-accent hover:text-theme-contrast transition-all overflow-hidden flex items-center gap-2',
-    plain: 'text-primary-300 hover:text-theme-contrast',
+    default: 'uppercase text-sm tracking-wide font-semibold text-accent hover:text-fg',
+    plain: 'text-muted hover:text-fg',
   },
   sizes: {
     default: '',
   },
 })
 
-export const ContextMenu = ({
-  children,
-  options,
-  className,
-  variant,
-}: Props) => {
+type Props = {
+  /** Content of the trigger button */
+  children: ComponentChildren
+  options: [ContextOption, ...ContextOption[]]
+  className?: string
+  variant?: Parameters<typeof getVariant>[0]
+}
+
+/**
+ * Button that opens a menu of actions next to it.
+ * The menu is flipped to stay inside the viewport.
+ */
+export const ContextMenu = ({ children, options, className, variant }: Props) => {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -98,7 +97,6 @@ export const ContextMenu = ({
         {children}
       </button>
       <dialog
-        className="backdrop:bg-black/50 backdrop:backdrop-blur-sm"
         ref={dialogRef}
         onMouseDown={(e) => {
           mouseDownOnOverlay.current = e.target === e.currentTarget
@@ -117,36 +115,28 @@ export const ContextMenu = ({
       >
         <div
           ref={panelRef}
-          className="bg-primary-700 fixed flex flex-col shadow-2xl pointer-events-auto min-w-48 py-1  border border-primary-800 overflow-hidden"
+          className="bg-surface border border-border fixed flex flex-col shadow-2xl pointer-events-auto min-w-48 py-1 overflow-hidden"
         >
           {options.map((option, index) => {
-            if ('type' in option && option.type === 'divider') {
-              return (
-                <div
-                  key={`divider-${index}`}
-                  className="h-px w-full bg-primary-900 shadow-2xl"
-                />
-              )
+            if ('type' in option) {
+              return <div key={`divider-${index}`} className="h-px w-full my-1 bg-border" />
             }
 
-            if ('icon' in option && 'label' in option && 'action' in option) {
-              return (
-                <button
-                  key={option.label}
-                  type="button"
-                  className="appearance-none shadow-none bg-transparent border-none rounded-none flex justify-start items-center gap-3 px-3 py-2 text-sm text-primary-200 hover:bg-primary-800 hover:text-theme-accent cursor-pointer transition-colors w-full"
-                  onClick={(e) => {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    handleOptionClick(option.action)
-                  }}
-                >
-                  <dc.Icon icon={option.icon} className="size-4" />
-                  <span>{option.label}</span>
-                </button>
-              )
-            }
-            return null
+            return (
+              <button
+                key={option.label}
+                type="button"
+                className="appearance-none shadow-none bg-transparent border-none rounded-none flex justify-start items-center gap-3 px-3 py-2 text-sm text-fg hover:bg-hover hover:text-accent cursor-pointer transition-colors w-full"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  handleOptionClick(option.action)
+                }}
+              >
+                <dc.Icon icon={option.icon} className="size-4" />
+                <span>{option.label}</span>
+              </button>
+            )
           })}
         </div>
       </dialog>

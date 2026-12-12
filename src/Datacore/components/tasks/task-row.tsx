@@ -25,16 +25,16 @@ import {
 import { getContextualUpdateLabel, getTodayDatetime } from '../../utils/time'
 import { LogAnnotationForm } from '../logs/log-annotation-form'
 import { Button } from '../shared/button'
-import { ContextMenu, type ContextOption } from '../shared/context'
+import { ContextMenu, type ContextOption } from '../shared/context-menu'
 import { Dialog, useDialog } from '../shared/dialog'
 import { Link } from '../shared/link'
+import { ClaudeTaskDialog, useClaudeTask } from './claude-task-dialog'
 import { ongoingTaskClassName } from './ongoing-task'
 import {
   getTaskContextOptions,
   type TaskMenuAction,
 } from './task-context-options'
 import { getWeekColorClass } from './week-color'
-import { ClaudeTaskDialog, useClaudeTask } from './claude-task-dialog'
 
 type Updater = (action: TaskMenuAction) => void
 

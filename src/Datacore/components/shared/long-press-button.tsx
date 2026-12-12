@@ -1,35 +1,45 @@
+import type { ComponentChildren, JSX } from 'preact'
 import { useLongPress } from '../../hooks/use-long-press'
 
-type LongPressButtonProps = {
+type Props = {
+  /** Accessible name, needed when the button only has an icon */
   ariaLabel: string
-  isDone: boolean | undefined
-  faded?: boolean
   className?: string
+  disabled?: boolean
+  /** Milliseconds the pointer must stay down. Default 500 */
+  delay?: number
+  /** Extra attributes spread on the button, e.g. { 'data-done': 'true' } to style a state */
+  dataAttributes?: Record<string, string>
   onClick: () => void | Promise<void>
   onLongPress: () => void | Promise<void>
-  children: preact.ComponentChildren
+  children: ComponentChildren
 }
 
+/**
+ * Unstyled button with two actions: a click, and a long press that does not
+ * also trigger the click.
+ */
 export const LongPressButton = ({
   ariaLabel,
-  isDone,
-  faded,
   className,
+  disabled,
+  delay,
+  dataAttributes,
   onClick,
   onLongPress,
   children,
-}: LongPressButtonProps) => {
+}: Props) => {
   const {
     handlePointerDown,
-    handlePointerUp: handlePointerUpFromLongPress,
+    handlePointerUp: clearLongPress,
     handlePointerLeave,
     consumeLongPress,
-  } = useLongPress<HTMLButtonElement>({ onLongPress })
+  } = useLongPress<HTMLButtonElement>({ onLongPress, delay })
 
-  const handlePointerUp: preact.JSX.PointerEventHandler<
-    HTMLButtonElement
-  > = async (event) => {
-    handlePointerUpFromLongPress(event)
+  const handlePointerUp: JSX.PointerEventHandler<HTMLButtonElement> = async (
+    event
+  ) => {
+    clearLongPress(event)
 
     if (!consumeLongPress()) {
       await onClick()
@@ -38,10 +48,10 @@ export const LongPressButton = ({
 
   return (
     <button
+      {...dataAttributes}
       aria-label={ariaLabel}
       type="button"
-      data-is-done={isDone}
-      data-faded={faded}
+      disabled={disabled}
       className={className}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}

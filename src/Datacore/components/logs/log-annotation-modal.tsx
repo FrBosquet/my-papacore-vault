@@ -1,12 +1,12 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
-import type { Ref } from 'preact'
+import type { RefObject } from 'preact'
 import { Dialog } from '../shared/dialog'
 import { ModalHeader } from '../shared/typography'
 import { LogAnnotationForm } from './log-annotation-form'
 
 interface Props {
   page: MarkdownPage
-  dialogRef: Ref<HTMLDialogElement>
+  dialogRef: RefObject<HTMLDialogElement>
   close: () => void
 }
 

@@ -13,10 +13,11 @@ import {
 } from '../../utils/tasks'
 import { getContextualUpdateLabel, getTodayDatetime } from '../../utils/time'
 import { LogAnnotationForm } from '../logs/log-annotation-form'
-import { ContextMenu } from '../shared/context'
+import { ContextMenu } from '../shared/context-menu'
 import { Dialog, useDialog } from '../shared/dialog'
 import { Link } from '../shared/link'
 import { ModalHeader } from '../shared/typography'
+import { ClaudeTaskDialog, useClaudeTask } from './claude-task-dialog'
 import { KanbanDueBadge } from './kanban-due-badge'
 import { KanbanMetaBadge } from './kanban-meta-badge'
 import {
@@ -28,7 +29,6 @@ import {
   type TaskMenuAction,
 } from './task-context-options'
 import { getWeekColorClass } from './week-color'
-import { ClaudeTaskDialog, useClaudeTask } from './claude-task-dialog'
 
 interface Props {
   task: MarkdownPage

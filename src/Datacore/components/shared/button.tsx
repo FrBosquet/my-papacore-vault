@@ -4,16 +4,12 @@ import { classMerge } from '../../utils/classMerge'
 import { classVariants } from '../../utils/classVariants'
 
 const getVariant = classVariants({
-  base: 'relative rounded-none cursor-pointer h-auto uppercase font-semibold transition-colors py-1 flex gap-2 items-center',
+  base: 'relative rounded-none cursor-pointer h-auto uppercase font-semibold tracking-wide transition-colors py-1 flex gap-2 items-center disabled:cursor-not-allowed disabled:opacity-50',
   variants: {
-    default:
-      'bg-theme-accent text-primary-950 h-auto hover:bg-theme-accent-hover tracking-wide disabled:bg-theme-accent-disabled disabled:cursor-not-allowed active:bg-white active:text-theme-disabled',
-    secondary:
-      'bg-theme-contrast text-white h-auto hover:bg-theme-contrast-hover tracking-wide disabled:bg-theme-contrast-disabled disabled:cursor-not-allowed active:bg-white active:text-theme-contrast',
-    warning:
-      'bg-red-700 text-red-300 h-auto hover:bg-red-500 tracking-wide disabled:bg-red-700 disabled:cursor-not-allowed active:bg-white active:text-red-700',
-    ghost:
-      'bg-transparent text-primary-500 h-auto hover:text-primary-300 tracking-wide disabled:cursor-not-allowed active:bg-white active:text-primary-300 outline-none shadow-none',
+    default: 'bg-accent text-on-accent hover:bg-accent-hover',
+    secondary: 'bg-interactive text-fg hover:bg-interactive-hover',
+    warning: 'bg-danger text-on-accent hover:bg-danger-hover',
+    ghost: 'bg-transparent text-muted hover:text-fg shadow-none outline-none',
   },
   sizes: {
     default: 'px-2 text-sm',
@@ -38,7 +34,9 @@ export type Props = {
   isLoading?: boolean
   type?: 'button' | 'submit' | 'reset'
   label?: string | null
+  /** Extra attributes spread on the button, e.g. { 'data-id': '1' } */
   dataAttributes?: Record<string, string>
+  /** Id of the form this button submits, when it lives outside of it */
   form?: string
 }
 

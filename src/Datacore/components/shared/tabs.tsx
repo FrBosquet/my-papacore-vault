@@ -1,13 +1,18 @@
 import type { JSX } from 'preact'
-import { Button } from '../shared/button'
+import { Button } from './button'
 
 type Props<T extends readonly string[]> = {
+  /** Tab names, in order. Use `as const` to type activeTab and tabContent */
   tabs: T
   activeTab: T[number]
   setActiveTab: (tab: T[number]) => void
+  /** Content of each tab. Every tab stays mounted, so its state survives switching */
   tabContent: Record<T[number], JSX.Element>
 }
 
+/**
+ * Row of tab buttons over the content of the active tab.
+ */
 export const Tabs = <T extends readonly string[]>({
   tabs,
   activeTab,
@@ -28,9 +33,9 @@ export const Tabs = <T extends readonly string[]>({
         ))}
       </header>
       <main className="flex-1 py-2 overflow-hidden">
-        {Object.entries(tabContent).map(([tab, content]) => (
+        {tabs.map((tab) => (
           <div key={tab} className={activeTab === tab ? 'contents' : 'hidden'}>
-            {content as JSX.Element}
+            {tabContent[tab as T[number]]}
           </div>
         ))}
       </main>

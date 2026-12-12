@@ -14,7 +14,7 @@ import {
   getTodayDatetime,
 } from '../../utils/time'
 import { LogAnnotationForm } from '../logs/log-annotation-form'
-import { ContextMenu } from '../shared/context'
+import { ContextMenu } from '../shared/context-menu'
 import { Dialog, useDialog } from '../shared/dialog'
 import { Link } from '../shared/link'
 import { ProgressBar } from '../shared/progress-bar'

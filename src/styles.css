@@ -105,6 +105,36 @@
   }
 }
 
+/*
+ * Semantic colors used by papacore's components, mapped to this vault's
+ * palette instead of Obsidian's theme.
+ */
+@theme inline {
+  --color-accent: var(--color-theme-accent);
+  --color-accent-hover: var(--color-theme-accent-hover);
+  --color-on-accent: var(--color-primary-950);
+
+  --color-interactive: var(--color-theme-contrast);
+  --color-interactive-hover: var(--color-theme-contrast-hover);
+
+  --color-surface: var(--color-primary-950);
+  --color-surface-alt: var(--color-primary-900);
+  --color-hover: var(--color-primary-800);
+  --color-border: var(--color-primary-800);
+
+  --color-fg: var(--color-primary-100);
+  --color-muted: var(--color-primary-400);
+  --color-faint: var(--color-primary-500);
+  --color-link: var(--color-theme-accent);
+  --color-link-hover: var(--color-theme-contrast);
+
+  --color-error: var(--color-red-500);
+  --color-success: var(--color-green-400);
+  --color-warning: var(--color-yellow-500);
+  --color-danger: var(--color-red-700);
+  --color-danger-hover: var(--color-red-500);
+}
+
 .markdown-rendered p {
   margin-block-start: unset;
   margin-block-end: unset;

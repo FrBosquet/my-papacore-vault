@@ -13,7 +13,7 @@ import {
   type WeekTag,
 } from '../../utils/tasks'
 import { getTodayDatetime } from '../../utils/time'
-import type { ContextOption } from '../shared/context'
+import type { ContextOption } from '../shared/context-menu'
 
 export type TaskMenuAction =
   | 'backlog'
