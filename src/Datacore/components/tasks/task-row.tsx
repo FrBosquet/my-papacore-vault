@@ -209,10 +209,9 @@ const TaskTimeline = ({ task }: { task: MarkdownPage }) => {
 
     if (action === 'in-review') {
       if (status === 'in-review') {
-        setPageFrontmatterValue(task, 'status', 'done')
+        moveToDone(task)
       } else {
-        setPageFrontmatterValue(task, 'status', 'in-review')
-        setPageFrontmatterValue(task, 'done', getTodayDatetime())
+        moveToInReview(task)
       }
     }
   }

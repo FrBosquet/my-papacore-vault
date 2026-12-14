@@ -171,13 +171,23 @@ export const moveToOngoing = (task: MarkdownPage, weekTag?: WeekTag) => {
   if (weekTag) carryIntoWeek(task, weekTag)
 }
 
+// Keeps the done date a task already has (e.g. from in-review) and stamps
+// today only when it is missing.
+const stampDoneIfMissing = (task: MarkdownPage) =>
+  setPageFrontmatterValue<DateTime | string>(
+    task,
+    'done',
+    (current) => current ?? getTodayDatetime()
+  )
+
 export const moveToInReview = (task: MarkdownPage) => {
   setPageFrontmatterValue(task, 'status', 'in-review')
-  setPageFrontmatterValue(task, 'done', getTodayDatetime())
+  stampDoneIfMissing(task)
 }
 
 export const moveToDone = (task: MarkdownPage) => {
   setPageFrontmatterValue(task, 'status', 'done')
+  stampDoneIfMissing(task)
 }
 
 export const moveToDiscarded = (task: MarkdownPage) => {
