@@ -96,6 +96,27 @@ const AttemptedWeeks = ({ carriedFrom }: { carriedFrom: WeekTag[] }) => (
   </span>
 )
 
+/** Green tick for done tasks; clicking it sends the task back to review. */
+const DoneCheck = ({
+  done,
+  onReopen,
+}: {
+  done?: DateTime
+  onReopen: () => void
+}) => (
+  <button
+    type="button"
+    data-label={[
+      done ? `Completada el ${done.toLocaleString()}` : 'Completada',
+      'Volver a revisión',
+    ].join(' · ')}
+    className="appearance-none border-none shadow-none m-0 p-0 h-6 w-6 cursor-pointer flex items-center justify-center rounded-full bg-green-900 text-green-300 transition-colors hover:bg-green-800"
+    onClick={onReopen}
+  >
+    <dc.Icon icon="check" className="size-4" />
+  </button>
+)
+
 /**
  * Bar pinned to the top of a task note: status timeline, type and
  * complexity dropdowns, week link, project, due date and task menu.
@@ -117,6 +138,7 @@ export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
 
   const due = getFrontmatterValue<DateTime>(task, 'due')
   const done = getFrontmatterValue<DateTime>(task, 'done')
+  const status = getFrontmatterValue<string>(task, 'status')
   const tags = getFrontmatterValue<string[]>(task, 'tags')
   const carriedFrom = (tags ?? [])
     .filter(isCarryoverTag)
@@ -127,7 +149,11 @@ export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
   return (
     <>
       <Toolbar>
-        <TaskTimeline task={task} />
+        {status === 'done' ? (
+          <DoneCheck done={done} onReopen={() => update('in-review')} />
+        ) : (
+          <TaskTimeline task={task} />
+        )}
         <TaskTypeSelect task={task} />
         <TaskComplexitySelect task={task} />
         {weekTag ? (
