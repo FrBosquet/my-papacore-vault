@@ -28,7 +28,11 @@ import {
   getTaskContextOptions,
   type TaskMenuAction,
 } from './task-context-options'
+import { TaskTypeBadge } from './task-type'
 import { getWeekColorClass } from './week-color'
+
+// Same size for the type and week badges, so they line up with the kebab menu.
+const footerBadgeClassName = 'text-[0.65rem] px-1.5 py-1'
 
 interface Props {
   task: MarkdownPage
@@ -157,12 +161,13 @@ export const KanbanTaskCard = ({
                   ? `Completado ${done.toLocaleString()}`
                   : getContextualUpdateLabel(task.$mtime)}
               </KanbanMetaBadge>
-              <span className="flex items-center shrink-0 min-h-5 pr-6">
+              <span className="flex items-center gap-1.5 shrink-0 min-h-5 pr-6">
+                <TaskTypeBadge task={task} className={footerBadgeClassName} />
                 {weekTag && (
                   <KanbanMetaBadge
                     className={classMerge(
                       getWeekColorClass(getWeekFromTag(weekTag)),
-                      'text-lg'
+                      footerBadgeClassName
                     )}
                   >
                     W{getWeekFromTag(weekTag).toString().padStart(2, '0')}

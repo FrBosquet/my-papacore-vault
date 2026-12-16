@@ -25,6 +25,76 @@ export const DISCARDED_STATUS = 'discarded'
 export const isDiscarded = (task: MarkdownPage) =>
   getFrontmatterValue<string>(task, 'status') === DISCARDED_STATUS
 
+// What kind of work a task is, stored in the `type` property.
+export const TASK_TYPES = ['bug', 'improvement', 'feature', 'chore'] as const
+export type TaskType = (typeof TASK_TYPES)[number]
+
+// Rough hours a task should take, stored in the `complexity` property.
+export const TASK_COMPLEXITIES = [0.5, 1, 2, 3, 5, 8, 13] as const
+export type TaskComplexity = (typeof TASK_COMPLEXITIES)[number]
+
+export const isTaskType = (value: unknown): value is TaskType =>
+  TASK_TYPES.includes(value as TaskType)
+
+export const isTaskComplexity = (value: unknown): value is TaskComplexity =>
+  TASK_COMPLEXITIES.includes(value as TaskComplexity)
+
+export const getTaskType = (task: MarkdownPage): TaskType | undefined => {
+  const value = getFrontmatterValue<string>(task, 'type')
+  return isTaskType(value) ? value : undefined
+}
+
+export const getTaskComplexity = (
+  task: MarkdownPage
+): TaskComplexity | undefined => {
+  const raw = getFrontmatterValue<number | string>(task, 'complexity')
+  const value = typeof raw === 'string' ? Number(raw) : raw
+  return isTaskComplexity(value) ? value : undefined
+}
+
+export type ComplexitySummary = {
+  /** Hours of every estimated task */
+  total: number
+  /** Hours of the tasks in review or done */
+  completed: number
+  /** Hours per type; `none` holds estimated tasks without a type */
+  byType: Record<TaskType | 'none', number>
+  /** Tasks without a complexity, left out of every sum */
+  unestimated: number
+}
+
+const isCompleted = (task: MarkdownPage) => {
+  const status = getFrontmatterValue<string>(task, 'status')
+  return status === 'in-review' || status === 'done'
+}
+
+export const summarizeComplexity = (
+  tasks: MarkdownPage[]
+): ComplexitySummary => {
+  const summary: ComplexitySummary = {
+    total: 0,
+    completed: 0,
+    byType: { bug: 0, improvement: 0, feature: 0, chore: 0, none: 0 },
+    unestimated: 0,
+  }
+
+  for (const task of tasks) {
+    if (isDiscarded(task)) continue
+
+    const complexity = getTaskComplexity(task)
+    if (complexity == null) {
+      summary.unestimated += 1
+      continue
+    }
+
+    summary.total += complexity
+    summary.byType[getTaskType(task) ?? 'none'] += complexity
+    if (isCompleted(task)) summary.completed += complexity
+  }
+
+  return summary
+}
+
 export type WeekTag = `${number}-W${string}`
 export type CarryoverTag = `carryover-${WeekTag}`
 
@@ -324,3 +394,63 @@ export const getTasksByMoment = (tasks: MarkdownPage[], reference: WeekTag) => {
     }
   )
 }
+
+export type WeekLoad = {
+  tag: WeekTag
+  /** Hours of the week's tasks in review or done */
+  completed: number
+  /** Hours of the week's tasks still open */
+  pending: number
+  /** Hours of tasks that left this week for a later one */
+  carriedOver: number
+  /** Tasks of the week without a complexity, left out of the sums */
+  unestimated: number
+}
+
+/** Hours completed, pending and carried over in each of the given weeks. */
+export const summarizeWeeks = (
+  tasks: MarkdownPage[],
+  weekTags: WeekTag[]
+): WeekLoad[] => {
+  const loads = new Map<string, WeekLoad>(
+    weekTags.map((tag) => [
+      tag,
+      { tag, completed: 0, pending: 0, carriedOver: 0, unestimated: 0 },
+    ])
+  )
+
+  for (const task of tasks) {
+    if (isDiscarded(task)) continue
+
+    const tags = getFrontmatterValue<string[]>(task, 'tags') ?? []
+    const complexity = getTaskComplexity(task)
+    const completed = isCompleted(task)
+
+    for (const tag of tags) {
+      if (isWeekTag(tag)) {
+        const load = loads.get(tag)
+        if (!load) continue
+
+        if (complexity == null) load.unestimated += 1
+        else if (completed) load.completed += complexity
+        else load.pending += complexity
+      } else if (isCarryoverTag(tag)) {
+        const week = tag.replace('carryover-', '')
+        const load = loads.get(week)
+        // Re-adding a task to the same week leaves both tags: it never left
+        if (!load || tags.includes(week)) continue
+
+        if (complexity == null) load.unestimated += 1
+        else load.carriedOver += complexity
+      }
+    }
+  }
+
+  return weekTags.map((tag) => loads.get(tag) as WeekLoad)
+}
+
+/** The `count` week tags that end in the week of `date`, oldest first. */
+export const getLastWeekTags = (date: DateTime, count: number): WeekTag[] =>
+  Array.from({ length: count }, (_, index) =>
+    getTaskWeekTagFromDate(date.minus({ weeks: count - 1 - index }))
+  )

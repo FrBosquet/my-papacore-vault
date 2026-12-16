@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { Button } from '../components/shared/button'
 import { TaskRow } from '../components/tasks/task-row'
+import { WeekSummary } from '../components/tasks/week-summary'
 import {
   addToWeek,
   getDateFromWeekTag,
@@ -207,6 +208,7 @@ export const WeekManager = () => {
       <p>
         Tagged as <strong>{tag}</strong>
       </p>
+      <WeekSummary tasks={assignedTasks} />
       <h3>This week ({assignedTasks.length}):</h3>
       {assignedTasks.length > 0 &&
         assignedTasks

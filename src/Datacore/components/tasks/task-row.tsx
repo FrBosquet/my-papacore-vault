@@ -34,11 +34,12 @@ import {
   getTaskContextOptions,
   type TaskMenuAction,
 } from './task-context-options'
+import { TaskTypeBadge } from './task-type'
 import { getWeekColorClass } from './week-color'
 
 type Updater = (action: TaskMenuAction) => void
 
-const WeekBadge = ({
+export const WeekBadge = ({
   task,
   weekTag,
   updater,
@@ -124,7 +125,7 @@ const WeekBadge = ({
   )
 }
 
-const Badge = ({
+export const Badge = ({
   children,
   className,
   tooltip,
@@ -146,18 +147,33 @@ const Badge = ({
   )
 }
 
-const ProjectBadge = ({ project }: { project: MarkdownPage }) => {
+export const ProjectBadge = ({
+  project,
+  className,
+}: {
+  project: MarkdownPage
+  className?: string
+}) => {
   return (
     <Link
       path={project.$path}
-      className="bg-contrast-400 text-contrast-950 hover:bg-contrast-500 flex items-center gap-1 text-[0.45rem] leading-none px-1 py-0.5 rounded-full font-semibold uppercase whitespace-nowrap w-auto grow-0"
+      className={classMerge(
+        'bg-contrast-400 text-contrast-950 hover:bg-contrast-500 flex items-center gap-1 text-[0.45rem] leading-none px-1 py-0.5 rounded-full font-semibold uppercase whitespace-nowrap w-auto grow-0',
+        className
+      )}
     >
       {project.$name}
     </Link>
   )
 }
 
-const DueBadge = ({ due }: { due?: DateTime }) => {
+export const DueBadge = ({
+  due,
+  className,
+}: {
+  due?: DateTime
+  className?: string
+}) => {
   if (!due) return null
 
   const daysLeft = Math.ceil(due.diffNow('days').days)
@@ -175,14 +191,14 @@ const DueBadge = ({ due }: { due?: DateTime }) => {
     daysLeft === 0 ? 'Hoy' : daysLeft === 1 ? 'Mañana' : `En ${daysLeft} dias`
 
   return (
-    <Badge className={colorClass}>
-      <dc.Icon icon="clock" className="size-2" />
+    <Badge className={classMerge(colorClass, className)}>
+      <dc.Icon icon="clock" className="size-[1.2em]" />
       {label}
     </Badge>
   )
 }
 
-const TaskTimeline = ({ task }: { task: MarkdownPage }) => {
+export const TaskTimeline = ({ task }: { task: MarkdownPage }) => {
   const status = getFrontmatterValue<(typeof STATUSES)[number]>(task, 'status')
 
   const handleAction = (e: MouseEvent) => {
@@ -269,25 +285,10 @@ const TaskTimeline = ({ task }: { task: MarkdownPage }) => {
   )
 }
 
-export const TaskRow = ({
-  task,
-  targetWeek,
-  showCarryButton,
-}: {
-  task: MarkdownPage
-  targetWeek?: DateTime
-  showCarryButton?: boolean
-}) => {
-  const { ref: dialogRef, open: openAnnotateDialog, close } = useDialog()
-  const claude = useClaudeTask(task)
-
-  const due = getFrontmatterValue<DateTime>(task, 'due')
-  const done = getFrontmatterValue<DateTime>(task, 'done')
-  const status = getFrontmatterValue<string>(task, 'status')
-  const tags = getFrontmatterValue<string[]>(task, 'tags')
+export const useTaskProject = (task: MarkdownPage) => {
   const parent = task.value('parent')
 
-  const project = dc.useMemo(() => {
+  return dc.useMemo(() => {
     if (!parent || typeof parent !== 'object' || !('path' in parent))
       return undefined
 
@@ -295,9 +296,13 @@ export const TaskRow = ({
       @page AND $path = "${parent.path}"
     `)?.[0]
   }, [parent])
+}
 
-  const isDone = status === 'done'
-  const discarded = isDiscarded(task)
+/**
+ * Applies a task menu action, resolving "this week" against `targetWeek`
+ * (today when missing; Sunday already counts as next week).
+ */
+export const useTaskUpdater = (task: MarkdownPage, targetWeek?: DateTime) => {
   const target = dc.useMemo(() => {
     const candidate = targetWeek ?? getTodayDatetime()
 
@@ -310,7 +315,7 @@ export const TaskRow = ({
 
   const targetWeekTag = getTaskWeekTagFromDate(target)
 
-  const handleUpdateTask = (action: string) => {
+  const update = (action: TaskMenuAction) => {
     switch (action) {
       case 'backlog':
         removeFromWeek(task)
@@ -342,6 +347,34 @@ export const TaskRow = ({
     }
   }
 
+  return { update, targetWeekTag }
+}
+
+export const TaskRow = ({
+  task,
+  targetWeek,
+  showCarryButton,
+}: {
+  task: MarkdownPage
+  targetWeek?: DateTime
+  showCarryButton?: boolean
+}) => {
+  const { ref: dialogRef, open: openAnnotateDialog, close } = useDialog()
+  const claude = useClaudeTask(task)
+
+  const due = getFrontmatterValue<DateTime>(task, 'due')
+  const done = getFrontmatterValue<DateTime>(task, 'done')
+  const status = getFrontmatterValue<string>(task, 'status')
+  const tags = getFrontmatterValue<string[]>(task, 'tags')
+  const project = useTaskProject(task)
+
+  const isDone = status === 'done'
+  const discarded = isDiscarded(task)
+  const { update: handleUpdateTask, targetWeekTag } = useTaskUpdater(
+    task,
+    targetWeek
+  )
+
   const isOngoing = status === 'ongoing'
   const carryoverTags = tags?.filter((tag) => isCarryoverTag(tag))
   const carryoverCount = carryoverTags?.length ?? 0
@@ -366,12 +399,11 @@ export const TaskRow = ({
             ? `${discarded ? 'Descartado' : 'Completado'} ${done.toLocaleString()}`
             : getContextualUpdateLabel(task.$mtime)}
         </p>
-        {(project || (!done && due)) && (
-          <div className="flex items-center gap-2 ml-auto">
-            {project && <ProjectBadge project={project} />}
-            {!done && <DueBadge due={due} />}
-          </div>
-        )}
+        <div className="flex items-center gap-2 ml-auto">
+          <TaskTypeBadge task={task} />
+          {project && <ProjectBadge project={project} />}
+          {!done && <DueBadge due={due} />}
+        </div>
       </div>
       <div className="flex items-center gap-2 min-w-0">
         <WeekBadge

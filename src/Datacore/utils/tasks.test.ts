@@ -5,14 +5,19 @@ import {
   getDateFromYearAndWeek,
   getFileNameFromTag,
   getLastDayOfWeektag,
+  getLastWeekTags,
   getPathFromTag,
   getTagFromFileName,
+  getTaskComplexity,
   getTasksByMoment,
+  getTaskType,
   getTaskWeekTagFromDate,
   groupTasksByDoneRecency,
   isCarryoverTag,
   isWeekTag,
   retagToWeek,
+  summarizeComplexity,
+  summarizeWeeks,
 } from './tasks'
 
 describe('tasks utils', () => {
@@ -180,6 +185,112 @@ describe('tasks utils', () => {
       expect(buckets.nonWeek.map((item) => item.$name)).toEqual(['Pendiente'])
       expect(buckets.present.map((item) => item.$name)).toEqual(['Esta semana'])
       expect(buckets.past).toEqual([])
+    })
+  })
+
+  describe('type and complexity', () => {
+    const task = (frontmatter: Record<string, unknown>) =>
+      ({
+        $name: 'Tarea',
+        $frontmatter: Object.fromEntries(
+          Object.entries(frontmatter).map(([key, value]) => [key, { value }])
+        ),
+      }) as MarkdownPage
+
+    it('reads a known type and ignores anything else', () => {
+      expect(getTaskType(task({ type: 'bug' }))).toBe('bug')
+      expect(getTaskType(task({ type: 'chore' }))).toBe('chore')
+      expect(getTaskType(task({ type: 'other' }))).toBeUndefined()
+      expect(getTaskType(task({}))).toBeUndefined()
+    })
+
+    it('reads a fibonacci complexity, also when stored as text', () => {
+      expect(getTaskComplexity(task({ complexity: 0.5 }))).toBe(0.5)
+      expect(getTaskComplexity(task({ complexity: '8' }))).toBe(8)
+      expect(getTaskComplexity(task({ complexity: 4 }))).toBeUndefined()
+      expect(getTaskComplexity(task({ complexity: '' }))).toBeUndefined()
+      expect(getTaskComplexity(task({}))).toBeUndefined()
+    })
+
+    it('sums hours per type and completed hours, skipping discarded ones', () => {
+      const summary = summarizeComplexity([
+        task({ type: 'bug', complexity: 2, status: 'done' }),
+        task({ type: 'bug', complexity: 3, status: 'ongoing' }),
+        task({ type: 'feature', complexity: 8, status: 'in-review' }),
+        task({ complexity: 0.5, status: 'this-week' }),
+        task({ type: 'chore', status: 'this-week' }),
+        task({ type: 'chore', complexity: 5, status: 'discarded' }),
+      ])
+
+      expect(summary).toEqual({
+        total: 13.5,
+        completed: 10,
+        byType: { bug: 5, improvement: 0, feature: 8, chore: 0, none: 0.5 },
+        unestimated: 1,
+      })
+    })
+
+    it('splits each week into completed, pending and carried over hours', () => {
+      const loads = summarizeWeeks(
+        [
+          task({ complexity: 3, status: 'done', tags: ['2026-W49'] }),
+          task({
+            complexity: 5,
+            status: 'in-review',
+            tags: ['carryover-2026-W49', '2026-W50'],
+          }),
+          task({ complexity: 2, status: 'ongoing', tags: ['2026-W50'] }),
+          task({ status: 'this-week', tags: ['2026-W50'] }),
+          task({
+            complexity: 8,
+            status: 'discarded',
+            tags: ['carryover-2026-W50'],
+          }),
+          task({ complexity: 1, status: 'done', tags: ['2026-W40'] }),
+        ],
+        ['2026-W49', '2026-W50']
+      )
+
+      expect(loads).toEqual([
+        {
+          tag: '2026-W49',
+          completed: 3,
+          pending: 0,
+          carriedOver: 5,
+          unestimated: 0,
+        },
+        {
+          tag: '2026-W50',
+          completed: 5,
+          pending: 2,
+          carriedOver: 0,
+          unestimated: 1,
+        },
+      ])
+    })
+
+    it('does not count a carryover of a week the task is still in', () => {
+      const [load] = summarizeWeeks(
+        [
+          task({
+            complexity: 2,
+            status: 'this-week',
+            tags: ['carryover-2026-W50', '2026-W50'],
+          }),
+        ],
+        ['2026-W50']
+      )
+
+      expect(load.carriedOver).toBe(0)
+      expect(load.pending).toBe(2)
+    })
+
+    it('lists the last week tags oldest first', () => {
+      expect(getLastWeekTags(DateTime.fromISO('2026-12-16'), 3)).toEqual([
+        '2026-W49',
+        '2026-W50',
+        '2026-W51',
+      ])
     })
   })
 })

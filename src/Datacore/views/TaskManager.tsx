@@ -1,7 +1,7 @@
-import { TaskRow } from '../components/tasks/task-row'
+import { TaskToolbar } from '../components/tasks/task-toolbar'
 
 export const TaskManager = () => {
   const thisTask = dc.useCurrentFile()
 
-  return <TaskRow task={thisTask} />
+  return <TaskToolbar task={thisTask} />
 }

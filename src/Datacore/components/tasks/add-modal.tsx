@@ -4,12 +4,17 @@ import { getLS, setLS } from '../../utils/local-storage'
 import {
   getLastDayOfWeektag,
   getTaskWeekTagFromDate,
+  isTaskComplexity,
+  isTaskType,
   isWeekTag,
+  TASK_COMPLEXITIES,
+  TASK_TYPES,
 } from '../../utils/tasks'
 import { createNewTask } from '../../utils/templater'
 import { getTodayDatetime } from '../../utils/time'
 import { Button } from '../shared/button'
 import { Dialog, useDialog } from '../shared/dialog'
+import { formatComplexity, TASK_TYPE_META } from './task-type'
 
 export const AddTaskModal = () => {
   const { ref: dialogRef, close } = useDialog()
@@ -76,6 +81,9 @@ export const AddTaskModal = () => {
     const projectPath = formData.get('project') as string
     const rawWeekTag = (formData.get('week') as string | null) ?? ''
     const weekTag = isWeekTag(rawWeekTag) ? rawWeekTag : undefined
+    const rawType = formData.get('type')
+    const type = isTaskType(rawType) ? rawType : undefined
+    const complexity = Number(formData.get('complexity') || Number.NaN)
 
     setLS('papacore:task:last-project-path', projectPath)
     // Remember the selection, including "Not assigned" (empty string)
@@ -89,8 +97,11 @@ export const AddTaskModal = () => {
     const file = await createNewTask(title)
 
     if (file) {
-      if (projectPage) {
-        await dc.app.fileManager.processFrontMatter(file, (frontmatter) => {
+      await dc.app.fileManager.processFrontMatter(file, (frontmatter) => {
+        if (type) frontmatter.type = type
+        if (isTaskComplexity(complexity)) frontmatter.complexity = complexity
+
+        if (projectPage) {
           frontmatter.parent = projectPage.$link.markdown()
           frontmatter.tags = projectPage.value('tags') as string[]
 
@@ -104,8 +115,8 @@ export const AddTaskModal = () => {
             frontmatter.status = 'this-week'
             frontmatter.due = getLastDayOfWeektag(weekTag)
           }
-        })
-      }
+        }
+      })
 
       if (shouldOpen) {
         getLeaf('tab').openFile(file)
@@ -164,6 +175,34 @@ export const AddTaskModal = () => {
             ))}
           </select>
         </label>
+        <div className="grid grid-cols-2 gap-2 w-full">
+          <label htmlFor="type" className="flex gap-2 flex-col">
+            <p className="uppercase font-semibold text-xs text-primary-400">
+              Tipo
+            </p>
+            <select name="type" id="type" defaultValue="">
+              <option value="">Sin tipo</option>
+              {TASK_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {TASK_TYPE_META[value].label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label htmlFor="complexity" className="flex gap-2 flex-col">
+            <p className="uppercase font-semibold text-xs text-primary-400">
+              Complexity
+            </p>
+            <select name="complexity" id="complexity" defaultValue="">
+              <option value="">Sin complexity</option>
+              {TASK_COMPLEXITIES.map((value) => (
+                <option key={value} value={value}>
+                  {formatComplexity(value)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <div className="flex gap-2">
           <Button
             type="submit"
