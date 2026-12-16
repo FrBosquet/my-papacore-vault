@@ -96,7 +96,7 @@ const AttemptedWeeks = ({ carriedFrom }: { carriedFrom: WeekTag[] }) => (
   </span>
 )
 
-/** Green tick for done tasks; clicking it sends the task back to review. */
+/** Green tick for tasks done this week; clicking it sends them back to review. */
 const DoneCheck = ({
   done,
   onReopen,
@@ -128,6 +128,7 @@ export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
   const { update, targetWeekTag } = useTaskUpdater(task)
 
   const weekTag = getWeekFromTags(task)
+  const isCurrentWeek = weekTag === getTaskWeekTagFromDate(getTodayDatetime())
   const options = getTaskContextOptions({
     task,
     weekTag: targetWeekTag,
@@ -150,7 +151,11 @@ export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
     <>
       <Toolbar>
         {status === 'done' ? (
-          <DoneCheck done={done} onReopen={() => update('in-review')} />
+          // Only this week's tasks: reopening keeps the week tag, so an older
+          // task would sit in review in a past week.
+          isCurrentWeek && (
+            <DoneCheck done={done} onReopen={() => update('in-review')} />
+          )
         ) : (
           <TaskTimeline task={task} />
         )}
