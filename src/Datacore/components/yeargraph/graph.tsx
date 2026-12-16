@@ -37,9 +37,24 @@ export const YearGraph = ({
     })
   }, [logs])
 
+  // A day can have several logs: the graph shows one cell per day, with the
+  // progress of all its logs added up and their texts in the order logged.
+  const days = dc.useMemo(() => {
+    const byFile = new Map<string, { progress: number; texts: string[] }>()
+
+    logs.forEach((l, index) => {
+      const day = byFile.get(l.$file) ?? { progress: 0, texts: [] }
+      day.progress += logsProgress[index]
+      day.texts.unshift(cleanLogText(l.$text ?? ''))
+      byFile.set(l.$file, day)
+    })
+
+    return [...byFile].map(([filePath, day]) => ({ filePath, ...day }))
+  }, [logs, logsProgress])
+
   const maxLogsProgress = dc.useMemo(() => {
-    return Math.max(...logsProgress)
-  }, [logs])
+    return Math.max(...days.map((day) => day.progress))
+  }, [days])
 
   const handleMouseEnter = (date: DateTime) => {
     setHoveredDate(date)
@@ -89,13 +104,11 @@ export const YearGraph = ({
             />
           )
         })}
-        {logs.map((l, index) => {
-          const filePath = l.$file
+        {days.map(({ filePath, progress, texts }) => {
           const date = getDailyNoteDatetime(filePath)
 
           if (date.year !== refDate.year) return null
 
-          const progress = logsProgress[index]
           const opacity =
             maxLogsProgress > 0 ? (progress / maxLogsProgress) * 0.5 + 0.5 : 1
 
@@ -108,7 +121,7 @@ export const YearGraph = ({
             }
           }
 
-          const text = cleanLogText(l.$text ?? '')
+          const text = texts.join(' · ')
           const label = progress > 0 ? `+${progress} (${text})` : text
 
           return (
@@ -122,7 +135,7 @@ export const YearGraph = ({
               className="p-0 m-0 border-none bg-green-400 shadow-none cursor-pointer w-full aspect-square"
               onMouseEnter={() => handleMouseEnter(date)}
               onMouseLeave={handleMouseLeave}
-              key={l.$id}
+              key={filePath}
               aria-label={label}
             />
           )

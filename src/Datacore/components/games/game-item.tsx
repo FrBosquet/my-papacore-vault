@@ -1,6 +1,7 @@
 import type { MarkdownListItem, MarkdownPage } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
 import { getDailyNoteDatetime } from '../../utils/files'
+import { sortLogsNewestFirst } from '../../utils/logs'
 import {
   cleanAnnotationFromLinks,
   getFrontmatterValue,
@@ -17,7 +18,7 @@ export const GameItem = ({ game }: { game: MarkdownPage }) => {
   const annotations = dc.useQuery<MarkdownListItem>(
     `@list-item AND connected([[${path}]]) AND path("Journal")`
   )
-  const lastAnnotation = annotations[annotations.length - 1]
+  const lastAnnotation = sortLogsNewestFirst(annotations)[0]
 
   const annotationDay = lastAnnotation
     ? getDailyNoteDatetime(lastAnnotation.$file)

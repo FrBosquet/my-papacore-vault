@@ -1,5 +1,5 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
-import { appendToLog, createFromTemplate, getFile } from '../../utils/files'
+import { addLog, createFromTemplate, getFile } from '../../utils/files'
 import {
   moveToDone,
   moveToInReview,
@@ -93,7 +93,7 @@ export const LogAnnotationForm = ({ targetPage, onSubmit }: Props) => {
     if (file && logContent.trim().length > 0) {
       const connector = [parentLinkText, thisFileLink].filter(Boolean).join(' ')
 
-      await appendToLog(targetPath, connector, logContent)
+      await addLog(targetPath, connector, logContent)
     }
 
     form.reset()

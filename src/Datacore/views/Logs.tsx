@@ -10,6 +10,7 @@ import {
   getProgress,
   getValueFromLogText,
   type ProgressFn,
+  sortLogsNewestFirst,
 } from '../utils/logs'
 import {
   getDailyNotePath,
@@ -24,11 +25,11 @@ export const Logs = () => {
   const today = getTodayDatetime()
   const todayPath = getDailyNotePath(today)
 
-  const logs = dc
-    .useQuery<MarkdownListItem>(`
+  const logs = sortLogsNewestFirst(
+    dc.useQuery<MarkdownListItem>(`
       @list-item AND path("Journal") AND connected([[${thisFile.$path}]])
     `)
-    .sort((a, b) => b.$file.localeCompare(a.$file))
+  )
 
   const firstAnnotationDate =
     logs.length > 0 ? getDailyNoteDatetime(logs[logs.length - 1].$file) : today

@@ -1,9 +1,12 @@
 import type { MarkdownListItem } from '@blacksmithgu/datacore'
+import { DateTime } from 'luxon'
 import {
+  calculateStreak,
   capitalizeFirstLetter,
   cleanLogText,
   getProgress,
   getValueFromLogText,
+  sortLogsNewestFirst,
 } from './logs'
 
 describe('logs utils', () => {
@@ -94,10 +97,7 @@ describe('logs utils', () => {
     })
 
     it('should fall back to the last parseable value when today has none', () => {
-      const logs = [
-        log('I worked on this'),
-        log('10 Started working on this'),
-      ]
+      const logs = [log('I worked on this'), log('10 Started working on this')]
 
       expect(
         getProgress({ logs, target: '100 pages', progressFn: 'value' })
@@ -181,6 +181,61 @@ describe('logs utils', () => {
           prevValue: 0,
           delta: 0,
         })
+      )
+    })
+  })
+
+  describe('several logs on the same day', () => {
+    const entry = (day: string, line: number, text = ''): MarkdownListItem =>
+      ({
+        $file: `Journal/${day}.md`,
+        $line: line,
+        $text: text,
+      }) as MarkdownListItem
+
+    it('should sort by day and, within a day, by line, newest first', () => {
+      const logs = [
+        entry('2026-12-15', 3),
+        entry('2026-12-16', 2),
+        entry('2026-12-16', 7),
+        entry('2026-12-14', 1),
+      ]
+
+      expect(
+        sortLogsNewestFirst(logs).map((l) => `${l.$file}:${l.$line}`)
+      ).toEqual([
+        'Journal/2026-12-16.md:7',
+        'Journal/2026-12-16.md:2',
+        'Journal/2026-12-15.md:3',
+        'Journal/2026-12-14.md:1',
+      ])
+    })
+
+    it('should count streak days, not logs', () => {
+      const logs = [
+        entry('2026-12-16', 2),
+        entry('2026-12-16', 7),
+        entry('2026-12-15', 3),
+        entry('2026-12-14', 1),
+      ]
+
+      const streak = calculateStreak(logs, DateTime.local(2026, 12, 16))
+
+      expect(streak).toEqual(
+        expect.objectContaining({ type: 'streak', days: 3, count: 4 })
+      )
+      expect(streak.lastLog).toBe(logs[1])
+    })
+
+    it('should stop the streak at the first missing day', () => {
+      const logs = [
+        entry('2026-12-16', 2),
+        entry('2026-12-16', 7),
+        entry('2026-12-14', 1),
+      ]
+
+      expect(calculateStreak(logs, DateTime.local(2026, 12, 16))).toEqual(
+        expect.objectContaining({ type: 'streak', days: 1 })
       )
     })
   })

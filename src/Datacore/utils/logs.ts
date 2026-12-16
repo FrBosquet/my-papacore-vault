@@ -47,6 +47,13 @@ export const getPrevValue = (logs: MarkdownListItem[], index: number) => {
     : 0
 }
 
+/**
+ * Sorts logs from newest to oldest: by daily note, and within the same day by
+ * line, since a later line was logged later.
+ */
+export const sortLogsNewestFirst = (logs: MarkdownListItem[]) =>
+  [...logs].sort((a, b) => b.$file.localeCompare(a.$file) || b.$line - a.$line)
+
 type StreakType = 'never' | 'hiatus' | 'streak'
 type Streak = {
   days: number
@@ -75,16 +82,18 @@ export const calculateStreak = (
 
   const isoReferenceDate = referenceDate.toISODate() as string
 
-  const sortedLogs = [...logs]
-    .filter(
+  const sortedLogs = sortLogsNewestFirst(
+    logs.filter(
       (log) =>
         log.$file
           .replace('.md', '')
           .replace('Journal/', '')
           .localeCompare(isoReferenceDate) <= 0
     )
-    .sort((a, b) => b.$file.localeCompare(a.$file))
-  const dates = [...sortedLogs].map((log) => getDailyNoteDatetime(log.$file))
+  )
+  // A day can have several logs: the streak counts days, not logs.
+  const days = [...new Set(sortedLogs.map((log) => log.$file))]
+  const dates = days.map((file) => getDailyNoteDatetime(file))
 
   const lastLog = sortedLogs[0]
   const daysSinceLastLog = Math.round(referenceDate.diff(dates[0]).as('days'))
@@ -102,14 +111,20 @@ export const calculateStreak = (
   for (let i = 1; i < dates.length; i++) {
     const prev = dates[i - 1]
     const current = dates[i]
-    const diff = prev.diff(current).as('days')
+    const diff = Math.round(prev.diff(current).as('days'))
 
     if (diff !== 1) {
       return { days: i, type: 'streak', count, logs: sortedLogs, lastLog }
     }
   }
 
-  return { count, days: count, type: 'streak', logs: sortedLogs, lastLog }
+  return {
+    count,
+    days: dates.length,
+    type: 'streak',
+    logs: sortedLogs,
+    lastLog,
+  }
 }
 
 export type ProgressFn = 'days' | 'count' | 'value'
