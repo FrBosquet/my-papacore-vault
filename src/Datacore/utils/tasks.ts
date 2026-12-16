@@ -197,13 +197,26 @@ export const getLastDayOfWeektag = (weekTag: WeekTag): DateTime => {
 }
 
 // Project management ops
+/**
+ * Turns week tags into carryover tags: the task was tried in that week and
+ * left it unfinished. Skips carryovers the task already has.
+ */
+export const unassignWeekTags = (tags: string[] | undefined): string[] => {
+  const result: string[] = []
+  for (const tag of tags ?? []) {
+    const next = isWeekTag(tag) ? `carryover-${tag}` : tag
+    if (!result.includes(next)) result.push(next)
+  }
+  return result
+}
+
 export const removeFromWeek = (task: MarkdownPage) => {
   setPageFrontmatterValue(task, 'status', 'backlog')
   setPageFrontmatterValue(task, 'done', undefined)
   setPageFrontmatterValue(task, 'due', undefined)
-  setPageFrontmatterValue(task, 'tags', (current) => {
-    return (current as string[])?.filter((tag) => !isWeekTag(tag)) ?? []
-  })
+  setPageFrontmatterValue(task, 'tags', (current) =>
+    unassignWeekTags(current as string[] | undefined)
+  )
 }
 
 export const retagToWeek = (

@@ -42,6 +42,18 @@ export const TASK_TYPE_META: Record<
   },
 }
 
+// From green (cheapest) to red (most expensive). Literal classes so
+// Tailwind picks them up.
+export const COMPLEXITY_COLOR: Record<TaskComplexity, string> = {
+  0.5: 'bg-emerald-900 text-emerald-300',
+  1: 'bg-green-900 text-green-300',
+  2: 'bg-lime-900 text-lime-300',
+  3: 'bg-yellow-900 text-yellow-300',
+  5: 'bg-amber-900 text-amber-300',
+  8: 'bg-orange-900 text-orange-300',
+  13: 'bg-red-900 text-red-300',
+}
+
 export const formatComplexity = (complexity: TaskComplexity) => `${complexity}h`
 
 /**
@@ -81,8 +93,13 @@ export const TaskTypeBadge = ({
   )
 }
 
-const selectTriggerClassName =
-  'rounded-full px-2 py-1 text-[0.75rem] font-semibold uppercase leading-none'
+/**
+ * Size of every pill in the task toolbar. A fixed height keeps buttons
+ * (which get Obsidian's input height) and plain badges on one line.
+ */
+export const toolbarPillClassName = 'h-6 px-2 py-0 text-[0.75rem] leading-none'
+
+const selectTriggerClassName = `rounded-full font-semibold uppercase ${toolbarPillClassName}`
 
 /** Dropdown that sets the task `type`. */
 export const TaskTypeSelect = ({ task }: { task: MarkdownPage }) => {
@@ -143,7 +160,9 @@ export const TaskComplexitySelect = ({ task }: { task: MarkdownPage }) => {
       variant="plain"
       className={classMerge(
         selectTriggerClassName,
-        'bg-primary-900 text-primary-300'
+        complexity != null
+          ? COMPLEXITY_COLOR[complexity]
+          : 'bg-primary-900 text-primary-300'
       )}
       options={options as [ContextOption, ...ContextOption[]]}
     >

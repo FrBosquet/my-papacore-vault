@@ -18,6 +18,7 @@ import {
   retagToWeek,
   summarizeComplexity,
   summarizeWeeks,
+  unassignWeekTags,
 } from './tasks'
 
 describe('tasks utils', () => {
@@ -291,6 +292,16 @@ describe('tasks utils', () => {
         '2026-W50',
         '2026-W51',
       ])
+    })
+
+    it('turns the week into a carryover when unassigning', () => {
+      expect(
+        unassignWeekTags(['devaux', 'carryover-2026-W49', '2026-W50'])
+      ).toEqual(['devaux', 'carryover-2026-W49', 'carryover-2026-W50'])
+      expect(unassignWeekTags(['carryover-2026-W50', '2026-W50'])).toEqual([
+        'carryover-2026-W50',
+      ])
+      expect(unassignWeekTags(undefined)).toEqual([])
     })
   })
 })

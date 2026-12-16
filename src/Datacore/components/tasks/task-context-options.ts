@@ -10,6 +10,7 @@ import {
   getPathFromTag,
   getTaskWeekTagFromDate,
   getWeekFromTags,
+  isDiscarded,
   type WeekTag,
 } from '../../utils/tasks'
 import { getTodayDatetime } from '../../utils/time'
@@ -24,6 +25,16 @@ export type TaskMenuAction =
   | 'push-forward'
   | 'discard'
   | 'restore'
+
+/** Opens the week note, creating it from the `week` template if missing. */
+export const openWeekNote = async (weekTag: WeekTag, newLeaf = false) => {
+  const weekPath = getPathFromTag(weekTag)
+  if (!fileExists(weekPath)) {
+    await createFromTemplate(weekPath, 'week')
+  }
+  const file = getFile(weekPath)
+  if (file) getLeaf(newLeaf).openFile(file)
+}
 
 export const getTaskContextOptions = ({
   task,
@@ -79,17 +90,10 @@ export const getTaskContextOptions = ({
   const weekOptions: ContextOption[] = []
 
   if (currentWeekTag) {
-    const weekPath = getPathFromTag(currentWeekTag)
     weekOptions.push({
       icon: 'calendar',
       label: `Ver semana (${currentWeekTag})`,
-      action: async () => {
-        if (!fileExists(weekPath)) {
-          await createFromTemplate(weekPath, 'week')
-        }
-        const file = getFile(weekPath)
-        if (file) getLeaf(false).openFile(file)
-      },
+      action: () => openWeekNote(currentWeekTag),
     })
   }
 
@@ -126,11 +130,17 @@ export const getTaskContextOptions = ({
 
   options.push(
     { type: 'divider' },
-    {
-      icon: 'trash',
-      label: 'Descartar',
-      action: () => updater('discard'),
-    }
+    isDiscarded(task)
+      ? {
+          icon: 'archive-restore',
+          label: 'Recuperar',
+          action: () => updater('restore'),
+        }
+      : {
+          icon: 'trash',
+          label: 'Descartar',
+          action: () => updater('discard'),
+        }
   )
 
   return options

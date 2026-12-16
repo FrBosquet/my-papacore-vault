@@ -1,29 +1,104 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
+import { classMerge } from '../../utils/classMerge'
 import { getFrontmatterValue } from '../../utils/markdown'
-import { isCarryoverTag } from '../../utils/tasks'
+import {
+  getTaskWeekTagFromDate,
+  getWeekFromTag,
+  getWeekFromTags,
+  isCarryoverTag,
+  type WeekTag,
+} from '../../utils/tasks'
+import { getTodayDatetime } from '../../utils/time'
 import { LogAnnotationForm } from '../logs/log-annotation-form'
+import { ContextMenu } from '../shared/context-menu'
 import { Dialog, useDialog } from '../shared/dialog'
 import { Toolbar } from '../shared/toolbar'
 import { ModalHeader } from '../shared/typography'
 import { ClaudeTaskDialog, useClaudeTask } from './claude-task-dialog'
+import { getTaskContextOptions, openWeekNote } from './task-context-options'
 import {
-  Badge,
   DueBadge,
   ProjectBadge,
   TaskTimeline,
   useTaskProject,
   useTaskUpdater,
-  WeekBadge,
 } from './task-row'
-import { TaskComplexitySelect, TaskTypeSelect } from './task-type'
+import {
+  TaskComplexitySelect,
+  TaskTypeSelect,
+  toolbarPillClassName,
+} from './task-type'
+import { getWeekColorClass } from './week-color'
 
-// Same size as the type and complexity dropdowns.
-const toolbarBadgeClassName = 'text-[0.75rem] px-2 py-1'
+const weekLabel = (tag: WeekTag) =>
+  `W${getWeekFromTag(tag).toString().padStart(2, '0')}`
 
 /**
- * Bar pinned to the top of a task note: week menu, status timeline,
- * type and complexity dropdowns, project and due date.
+ * Pill with the task's week that opens the week note (Ctrl/Cmd + click:
+ * new tab). A red counter on its corner tells how many weeks the task was
+ * carried over from.
+ */
+const WeekBadge = ({
+  weekTag,
+  carriedFrom,
+}: {
+  weekTag: WeekTag
+  carriedFrom: WeekTag[]
+}) => {
+  const isCurrentWeek = weekTag === getTaskWeekTagFromDate(getTodayDatetime())
+  const tooltip = [
+    `Ver semana (${weekTag})`,
+    carriedFrom.length > 0 &&
+      `Arrastrada desde ${carriedFrom.map(weekLabel).join(', ')}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  return (
+    <span className="flex items-center gap-2">
+      <button
+        type="button"
+        data-label={tooltip}
+        className={classMerge(
+          'relative appearance-none border-none shadow-none m-0 cursor-pointer flex items-center gap-1 rounded-full font-semibold uppercase leading-none transition-opacity hover:opacity-80',
+          toolbarPillClassName,
+          getWeekColorClass(getWeekFromTag(weekTag))
+        )}
+        onClick={(e) => openWeekNote(weekTag, e.ctrlKey || e.metaKey)}
+      >
+        <dc.Icon icon="calendar" className="size-3" />
+        {weekLabel(weekTag)}
+        {carriedFrom.length > 0 && (
+          <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[0.6rem] text-red-100">
+            +{carriedFrom.length}
+          </span>
+        )}
+      </button>
+      {isCurrentWeek && (
+        <span className="text-[0.75rem] font-semibold uppercase text-primary-400">
+          Esta semana
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** For tasks out of any week that were carried over before. */
+const AttemptedWeeks = ({ carriedFrom }: { carriedFrom: WeekTag[] }) => (
+  <span
+    data-label={`Semanas: ${carriedFrom.map(weekLabel).join(', ')}`}
+    className="flex items-center gap-1 text-[0.75rem] font-semibold uppercase leading-none text-red-400"
+  >
+    <dc.Icon icon="calendar-x" className="size-3" />
+    Intentado en {carriedFrom.length}{' '}
+    {carriedFrom.length === 1 ? 'semana' : 'semanas'}
+  </span>
+)
+
+/**
+ * Bar pinned to the top of a task note: status timeline, type and
+ * complexity dropdowns, week link, project, due date and task menu.
  */
 export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
   const { ref: dialogRef, open: openAnnotateDialog, close } = useDialog()
@@ -31,37 +106,47 @@ export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
   const project = useTaskProject(task)
   const { update, targetWeekTag } = useTaskUpdater(task)
 
+  const weekTag = getWeekFromTags(task)
+  const options = getTaskContextOptions({
+    task,
+    weekTag: targetWeekTag,
+    updater: update,
+    openAnnotateDialog,
+    openClaude: claude.launch,
+  })
+
   const due = getFrontmatterValue<DateTime>(task, 'due')
   const done = getFrontmatterValue<DateTime>(task, 'done')
   const tags = getFrontmatterValue<string[]>(task, 'tags')
-  const carryoverCount = tags?.filter((tag) => isCarryoverTag(tag)).length ?? 0
+  const carriedFrom = (tags ?? [])
+    .filter(isCarryoverTag)
+    .map((tag) => tag.replace('carryover-', '') as WeekTag)
+    .filter((tag, index, all) => tag !== weekTag && all.indexOf(tag) === index)
+    .sort()
 
   return (
     <>
       <Toolbar>
-        <WeekBadge
-          task={task}
-          weekTag={targetWeekTag}
-          updater={update}
-          openAnnotateDialog={openAnnotateDialog}
-          openClaude={claude.launch}
-        />
         <TaskTimeline task={task} />
         <TaskTypeSelect task={task} />
         <TaskComplexitySelect task={task} />
-        {carryoverCount > 0 && (
-          <Badge
-            className={`bg-red-600 text-red-100 ${toolbarBadgeClassName}`}
-            tooltip={`${carryoverCount} carryover${carryoverCount > 1 ? 's' : ''}`}
-          >
-            +{carryoverCount} semanas
-          </Badge>
+        {weekTag ? (
+          <WeekBadge weekTag={weekTag} carriedFrom={carriedFrom} />
+        ) : (
+          carriedFrom.length > 0 && <AttemptedWeeks carriedFrom={carriedFrom} />
         )}
         <div className="flex-1" />
         {project && (
-          <ProjectBadge project={project} className={toolbarBadgeClassName} />
+          <ProjectBadge project={project} className={toolbarPillClassName} />
         )}
-        {!done && <DueBadge due={due} className={toolbarBadgeClassName} />}
+        {!done && <DueBadge due={due} className={toolbarPillClassName} />}
+        <ContextMenu
+          variant="plain"
+          className="flex size-6 items-center justify-center"
+          options={options}
+        >
+          <dc.Icon icon="ellipsis-vertical" className="size-4" />
+        </ContextMenu>
       </Toolbar>
       <Dialog dialogRef={dialogRef} hideTrigger>
         <ModalHeader>{task.$name}</ModalHeader>
