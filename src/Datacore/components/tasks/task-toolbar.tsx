@@ -171,6 +171,14 @@ export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
           <ProjectBadge project={project} className={toolbarPillClassName} />
         )}
         {!done && <DueBadge due={due} className={toolbarPillClassName} />}
+        <button
+          type="button"
+          aria-label="Trabajar con Claude"
+          className="appearance-none bg-transparent border-none shadow-none m-0 p-0 size-6 cursor-pointer flex items-center justify-center text-muted transition-colors hover:text-fg"
+          onClick={claude.launch}
+        >
+          <dc.Icon icon="bot" className="size-4" />
+        </button>
         <ContextMenu
           variant="plain"
           className="flex size-6 items-center justify-center"
