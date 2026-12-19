@@ -158,8 +158,9 @@ export const isCarryoverTag = (tag: string): tag is CarryoverTag => {
   )
 }
 
+/** Uses the ISO week year: 2027-01-01 belongs to 2026-W53. */
 export const getTaskWeekTagFromDate = (date: DateTime): WeekTag => {
-  return `${date.year}-W${date.weekNumber.toString().padStart(2, '0')}`
+  return `${date.weekYear}-W${date.weekNumber.toString().padStart(2, '0')}`
 }
 
 export const getDateFromWeekTag = (tag: WeekTag): DateTime => {
@@ -189,6 +190,19 @@ export const getDateFromYearAndWeek = (
   }
 
   return date
+}
+
+/**
+ * The week tag `offset` weeks away from `tag` (-1 previous, 1 next).
+ * Counts from the first ISO week of the year, so it crosses years correctly.
+ */
+export const getWeekTagWithOffset = (tag: WeekTag, offset: number): WeekTag => {
+  const date = dc.luxon.DateTime.fromObject({
+    weekYear: getYearFromTag(tag),
+    weekNumber: 1,
+  }).plus({ weeks: getWeekFromTag(tag) - 1 + offset })
+
+  return getTaskWeekTagFromDate(date)
 }
 
 export const getLastDayOfWeektag = (weekTag: WeekTag): DateTime => {

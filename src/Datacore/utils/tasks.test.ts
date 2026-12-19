@@ -12,6 +12,7 @@ import {
   getTasksByMoment,
   getTaskType,
   getTaskWeekTagFromDate,
+  getWeekTagWithOffset,
   groupTasksByDoneRecency,
   isCarryoverTag,
   isWeekTag,
@@ -61,6 +62,27 @@ describe('tasks utils', () => {
       expect(tag).toBe('2025-W05')
     })
 
+    it('should use the year of the week around New Year', () => {
+      const tag = (iso: string) => getTaskWeekTagFromDate(DateTime.fromISO(iso))
+      expect(tag('2025-12-28')).toBe('2025-W52')
+      expect(tag('2025-12-29')).toBe('2026-W01')
+      expect(tag('2026-12-31')).toBe('2026-W53')
+      expect(tag('2027-01-01')).toBe('2026-W53')
+      expect(tag('2027-01-03')).toBe('2026-W53')
+      expect(tag('2027-01-04')).toBe('2027-W01')
+    })
+
+    it('should go back to the same tag from its date', () => {
+      for (const tag of [
+        '2025-W01',
+        '2026-W01',
+        '2026-W53',
+        '2027-W01',
+      ] as const) {
+        expect(getTaskWeekTagFromDate(getDateFromWeekTag(tag))).toBe(tag)
+      }
+    })
+
     it('should transform a week tag to a date', () => {
       const date = getDateFromWeekTag('2026-W08')
       expect(date).toEqual(
@@ -74,6 +96,20 @@ describe('tasks utils', () => {
     it('should allow to go forward or backward in weeks', () => {
       const date = getDateFromWeekTag('2026-W08').plus({ weeks: 1 })
       expect(getTaskWeekTagFromDate(date)).toBe('2026-W09')
+    })
+
+    it('should return the previous and next week tags', () => {
+      expect(getWeekTagWithOffset('2026-W08', -1)).toBe('2026-W07')
+      expect(getWeekTagWithOffset('2026-W08', 1)).toBe('2026-W09')
+    })
+
+    it('should cross years when moving between weeks', () => {
+      // 2025 has 52 ISO weeks and 2026 has 53
+      expect(getWeekTagWithOffset('2025-W52', 1)).toBe('2026-W01')
+      expect(getWeekTagWithOffset('2026-W01', -1)).toBe('2025-W52')
+      expect(getWeekTagWithOffset('2026-W52', 1)).toBe('2026-W53')
+      expect(getWeekTagWithOffset('2026-W53', 1)).toBe('2027-W01')
+      expect(getWeekTagWithOffset('2027-W01', -1)).toBe('2026-W53')
     })
 
     it('should return the last day of a week tag', () => {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { Button } from '../components/shared/button'
 import { TaskRow } from '../components/tasks/task-row'
 import { WeekSummary } from '../components/tasks/week-summary'
+import { WeekToolbar } from '../components/tasks/week-toolbar'
 import {
   addToWeek,
   getDateFromWeekTag,
@@ -205,6 +206,7 @@ export const WeekManager = () => {
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
+      <WeekToolbar weekTag={tag} />
       <p>
         Tagged as <strong>{tag}</strong>
       </p>

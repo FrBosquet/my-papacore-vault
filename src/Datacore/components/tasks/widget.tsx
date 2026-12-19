@@ -4,15 +4,18 @@ import {
   getPathFromTag,
   getTasksByMoment,
   getTaskWeekTagFromDate,
+  getWeekTagWithOffset,
   taskSorter,
 } from '../../utils/tasks'
 import { getTodayDatetime } from '../../utils/time'
 import { Button } from '../shared/button'
 import { Card } from '../shared/card'
+import { ContextMenu } from '../shared/context-menu'
 import { Link } from '../shared/link'
 import { Scroller } from '../shared/scroller'
 import { AddTaskModal } from './add-modal'
 import { KanbanBoard } from './kanban-board'
+import { openWeekNote } from './task-context-options'
 import { TaskRow } from './task-row'
 
 export const TasksWidget = () => {
@@ -40,6 +43,8 @@ export const TasksWidget = () => {
   const carryOverCount = carryOver.length
 
   const currentWeekPath = getPathFromTag(weekTag)
+  const previousWeekTag = getWeekTagWithOffset(weekTag, -1)
+  const nextWeekTag = getWeekTagWithOffset(weekTag, 1)
 
   return (
     <Card>
@@ -70,6 +75,24 @@ export const TasksWidget = () => {
           </Button>
         </div>
         <AddTaskModal />
+        <ContextMenu
+          variant="plain"
+          className="flex size-6 shrink-0 items-center justify-center"
+          options={[
+            {
+              icon: 'chevron-left',
+              label: `Ver semana anterior (${previousWeekTag})`,
+              action: () => openWeekNote(previousWeekTag),
+            },
+            {
+              icon: 'chevron-right',
+              label: `Ver semana siguiente (${nextWeekTag})`,
+              action: () => openWeekNote(nextWeekTag),
+            },
+          ]}
+        >
+          <dc.Icon icon="ellipsis-vertical" className="size-4" />
+        </ContextMenu>
       </header>
       {isKanban ? (
         <KanbanBoard tasks={tasks} carryOvers={carryOver} />
