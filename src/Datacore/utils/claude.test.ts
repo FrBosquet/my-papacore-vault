@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import {
   getClaudeEnvironments,
   getProjectEnvironment,
+  removeProjectEnvironment,
   saveProjectEnvironment,
   type TaskProject,
 } from './claude'
@@ -86,5 +87,18 @@ describe('Claude environments', () => {
     writePresets([preset('Otro', '/p/otro')])
 
     expect(getProjectEnvironment(project)).toBe(undefined)
+  })
+
+  it('unlinks only the given project', () => {
+    writePresets([preset('devaux', '/p/devaux')])
+    const [environment] = getClaudeEnvironments()
+    const other: TaskProject = { path: 'Projects/Devaux.md', name: 'Devaux' }
+    saveProjectEnvironment(project, environment)
+    saveProjectEnvironment(other, environment)
+
+    expect(removeProjectEnvironment(project)).toBe('devaux')
+    expect(getProjectEnvironment(project)).toBe(undefined)
+    expect(getProjectEnvironment(other)).toEqual(environment)
+    expect(removeProjectEnvironment(project)).toBe(undefined)
   })
 })

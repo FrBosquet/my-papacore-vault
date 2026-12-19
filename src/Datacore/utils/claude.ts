@@ -94,6 +94,20 @@ export const saveProjectEnvironment = (
 }
 
 /**
+ * Forgets the project's environment on this device, so the next launch asks
+ * for it again. Returns the name it had, if any.
+ */
+export const removeProjectEnvironment = (
+  project: TaskProject
+): string | undefined => {
+  const { [project.path]: removed, ...rest } = getProjectEnvironments()
+  if (removed === undefined) return undefined
+
+  setLS('papacore:claude:project-environments', JSON.stringify(rest))
+  return removed
+}
+
+/**
  * Opens a new Claude Code session in the desktop app with `/task <name>`
  * written in the prompt (not sent). With an environment, the prompt becomes
  * `/task <name> @<environment>`, which asks Claude to move the session to

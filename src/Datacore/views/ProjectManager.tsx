@@ -1,6 +1,7 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import type { IconName } from 'papacore'
 import type { ComponentChildren } from 'preact'
+import { ProjectToolbar } from '../components/projects/project-toolbar'
 import { Button } from '../components/shared/button'
 import { Card } from '../components/shared/card'
 import { Dialog, useDialog } from '../components/shared/dialog'
@@ -123,6 +124,7 @@ export const ProjectManager = () => {
 
   return (
     <Card>
+      <ProjectToolbar project={thisProject} />
       {present.length > 0 && (
         <>
           <h3 className="uppercase p-0 m-0 text-sm tracking-wide font-semibold text-theme-accent">
