@@ -11,7 +11,10 @@
     "lib": ["ES2015", "DOM"],
     "outDir": "./dist",
     "declaration": false,
-    "types": ["jest", "node"]
+    "types": ["jest", "node"],
+    "paths": {
+      "@/*": ["./src/Datacore/*"]
+    }
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules"]

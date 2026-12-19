@@ -44,6 +44,7 @@
 
 ## Import Path Resolution
 - Relative imports are resolved to absolute paths from `dist/` root
+- `@/` is an alias for `src/Datacore/` (`paths` in `tsconfig.json`): `@/utils/files` → `dc.require("Datacore/utils/files.js")`. `jest.config.js` repeats the alias for tests
 - File extensions are automatically mapped and included:
   - Source `.tsx` → Output `.jsx` in import path
   - Source `.ts` → Output `.js` in import path
