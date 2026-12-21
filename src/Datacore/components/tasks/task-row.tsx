@@ -170,9 +170,12 @@ export const ProjectBadge = ({
 export const DueBadge = ({
   due,
   className,
+  compact,
 }: {
   due?: DateTime
   className?: string
+  /** Only a short label, to fit in tight spaces, e.g. `6d` */
+  compact?: boolean
 }) => {
   if (!due) return null
 
@@ -187,18 +190,27 @@ export const DueBadge = ({
         ? 'bg-yellow-900 text-yellow-300'
         : 'bg-blue-900 text-blue-300'
 
-  const label =
-    daysLeft === 0 ? 'Hoy' : daysLeft === 1 ? 'Mañana' : `En ${daysLeft} dias`
+  const longLabel = daysLeft === 1 ? 'Mañana' : `En ${daysLeft} dias`
+  const label = daysLeft === 0 ? 'Hoy' : compact ? `${daysLeft}d` : longLabel
 
   return (
     <Badge className={classMerge(colorClass, className)}>
-      <dc.Icon icon="clock" className="size-[1.2em]" />
+      {!compact && <dc.Icon icon="clock" className="size-[1.2em]" />}
       {label}
     </Badge>
   )
 }
 
-export const TaskTimeline = ({ task }: { task: MarkdownPage }) => {
+export const TaskTimeline = ({
+  task,
+  large,
+}: {
+  task: MarkdownPage
+  /** Bigger dots, easier to tap on phones */
+  large?: boolean
+}) => {
+  const dotSize = large ? 'size-5' : 'size-4'
+
   const status = getFrontmatterValue<(typeof STATUSES)[number]>(task, 'status')
 
   const handleAction = (e: MouseEvent) => {
@@ -255,7 +267,8 @@ export const TaskTimeline = ({ task }: { task: MarkdownPage }) => {
         onClick={handleAction}
         dataAttributes={{ 'data-action': 'this-week' }}
         className={classMerge(
-          'bg-(--bg-color) hover:bg-purple-500 size-4 rounded-full z-10'
+          'bg-(--bg-color) hover:bg-purple-500 rounded-full z-10',
+          dotSize
         )}
         tooltip="Move to backlog"
       />
@@ -263,7 +276,8 @@ export const TaskTimeline = ({ task }: { task: MarkdownPage }) => {
         onClick={handleAction}
         dataAttributes={{ 'data-action': 'ongoing' }}
         className={classMerge(
-          'bg-(--bg-color) hover:bg-blue-500 size-4 rounded-full z-10',
+          'bg-(--bg-color) hover:bg-blue-500 rounded-full z-10',
+          dotSize,
           progress < 1 && 'bg-primary-600'
         )}
         tooltip="Move to in progress"
@@ -272,7 +286,8 @@ export const TaskTimeline = ({ task }: { task: MarkdownPage }) => {
         onClick={handleAction}
         dataAttributes={{ 'data-action': 'in-review' }}
         className={classMerge(
-          'bg-(--bg-color) hover:bg-green-500 size-4 rounded-full z-10',
+          'bg-(--bg-color) hover:bg-green-500 rounded-full z-10',
+          dotSize,
           progress < 2 && 'bg-primary-600'
         )}
         tooltip={status === 'in-review' ? 'Mark done' : 'In review'}

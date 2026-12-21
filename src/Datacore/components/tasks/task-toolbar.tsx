@@ -2,6 +2,7 @@ import type { MarkdownPage } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
 import { classMerge } from '../../utils/classMerge'
 import { getFrontmatterValue } from '../../utils/markdown'
+import { isPhone } from '../../utils/platform'
 import {
   getTaskWeekTagFromDate,
   getWeekFromTag,
@@ -25,9 +26,9 @@ import {
   useTaskUpdater,
 } from './task-row'
 import {
+  getToolbarPillClassName,
   TaskComplexitySelect,
   TaskTypeSelect,
-  toolbarPillClassName,
 } from './task-type'
 import { getWeekColorClass } from './week-color'
 
@@ -46,6 +47,7 @@ const WeekBadge = ({
   weekTag: WeekTag
   carriedFrom: WeekTag[]
 }) => {
+  const phone = isPhone()
   const isCurrentWeek = weekTag === getTaskWeekTagFromDate(getTodayDatetime())
   const tooltip = [
     `Ver semana (${weekTag})`,
@@ -62,20 +64,22 @@ const WeekBadge = ({
         data-label={tooltip}
         className={classMerge(
           'relative appearance-none border-none shadow-none m-0 cursor-pointer flex items-center gap-1 rounded-full font-semibold uppercase leading-none transition-opacity hover:opacity-80',
-          toolbarPillClassName,
+          getToolbarPillClassName(),
           getWeekColorClass(getWeekFromTag(weekTag))
         )}
         onClick={(e) => openWeekNote(weekTag, e.ctrlKey || e.metaKey)}
       >
-        <dc.Icon icon="calendar" className="size-3" />
+        {!phone && <dc.Icon icon="calendar" className="size-3" />}
         {weekLabel(weekTag)}
         {carriedFrom.length > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[0.6rem] text-red-100">
+          <span
+            className={`absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-red-100 ${phone ? 'text-[0.7rem]' : 'text-[0.6rem]'}`}
+          >
             +{carriedFrom.length}
           </span>
         )}
       </button>
-      {isCurrentWeek && (
+      {isCurrentWeek && !phone && (
         <span className="text-[0.75rem] font-semibold uppercase text-primary-400">
           Esta semana
         </span>
@@ -88,7 +92,10 @@ const WeekBadge = ({
 const AttemptedWeeks = ({ carriedFrom }: { carriedFrom: WeekTag[] }) => (
   <span
     data-label={`Semanas: ${carriedFrom.map(weekLabel).join(', ')}`}
-    className="flex items-center gap-1 text-[0.75rem] font-semibold uppercase leading-none text-red-400"
+    className={classMerge(
+      'flex items-center gap-1 text-[0.75rem] font-semibold uppercase leading-none text-red-400',
+      isPhone() && 'text-[0.9rem]'
+    )}
   >
     <dc.Icon icon="calendar-x" className="size-3" />
     Intentado en {carriedFrom.length}{' '}
@@ -110,7 +117,10 @@ const DoneCheck = ({
       done ? `Completada el ${done.toLocaleString()}` : 'Completada',
       'Volver a revisión',
     ].join(' · ')}
-    className="appearance-none border-none shadow-none m-0 p-0 h-6 w-6 cursor-pointer flex items-center justify-center rounded-full bg-green-900 text-green-300 transition-colors hover:bg-green-800"
+    className={classMerge(
+      'appearance-none border-none shadow-none m-0 p-0 size-6 cursor-pointer flex items-center justify-center rounded-full bg-green-900 text-green-300 transition-colors hover:bg-green-800',
+      isPhone() && 'size-8'
+    )}
     onClick={onReopen}
   >
     <dc.Icon icon="check" className="size-4" />
@@ -119,7 +129,8 @@ const DoneCheck = ({
 
 /**
  * Bar pinned to the top of a task note: status timeline, type and
- * complexity dropdowns, week link, project, due date and task menu.
+ * complexity dropdowns, week link, project, due date and task menu. On phones
+ * it is a compact row, and the project and Claude are only in the menu.
  */
 export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
   const { ref: dialogRef, open: openAnnotateDialog, close } = useDialog()
@@ -127,6 +138,7 @@ export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
   const project = useTaskProject(task)
   const { update, targetWeekTag } = useTaskUpdater(task)
 
+  const phone = isPhone()
   const weekTag = getWeekFromTags(task)
   const isCurrentWeek = weekTag === getTaskWeekTagFromDate(getTodayDatetime())
   const options = getTaskContextOptions({
@@ -149,7 +161,7 @@ export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
 
   return (
     <>
-      <Toolbar>
+      <Toolbar className={phone ? 'gap-1' : undefined}>
         {status === 'done' ? (
           // Only this week's tasks: reopening keeps the week tag, so an older
           // task would sit in review in a past week.
@@ -157,7 +169,7 @@ export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
             <DoneCheck done={done} onReopen={() => update('in-review')} />
           )
         ) : (
-          <TaskTimeline task={task} />
+          <TaskTimeline task={task} large={phone} />
         )}
         <TaskTypeSelect task={task} />
         <TaskComplexitySelect task={task} />
@@ -167,24 +179,41 @@ export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
           carriedFrom.length > 0 && <AttemptedWeeks carriedFrom={carriedFrom} />
         )}
         <div className="flex-1" />
-        {project && (
-          <ProjectBadge project={project} className={toolbarPillClassName} />
+        {project && !phone && (
+          <ProjectBadge
+            project={project}
+            className={getToolbarPillClassName()}
+          />
         )}
-        {!done && <DueBadge due={due} className={toolbarPillClassName} />}
-        <button
-          type="button"
-          aria-label="Trabajar con Claude"
-          className="appearance-none bg-transparent border-none shadow-none m-0 p-0 size-6 cursor-pointer flex items-center justify-center text-muted transition-colors hover:text-fg"
-          onClick={claude.launch}
-        >
-          <dc.Icon icon="bot" className="size-4" />
-        </button>
+        {!done && (
+          <DueBadge
+            due={due}
+            className={getToolbarPillClassName()}
+            compact={phone}
+          />
+        )}
+        {!phone && (
+          <button
+            type="button"
+            aria-label="Trabajar con Claude"
+            className="appearance-none bg-transparent border-none shadow-none m-0 p-0 size-6 cursor-pointer flex items-center justify-center text-muted transition-colors hover:text-fg"
+            onClick={claude.launch}
+          >
+            <dc.Icon icon="bot" className="size-4" />
+          </button>
+        )}
         <ContextMenu
           variant="plain"
-          className="flex size-6 items-center justify-center"
+          className={classMerge(
+            'flex size-6 items-center justify-center',
+            phone && 'size-8 -mr-1.5'
+          )}
           options={options}
         >
-          <dc.Icon icon="ellipsis-vertical" className="size-4" />
+          <dc.Icon
+            icon="ellipsis-vertical"
+            className={phone ? 'size-5' : 'size-4'}
+          />
         </ContextMenu>
       </Toolbar>
       <Dialog dialogRef={dialogRef} hideTrigger>

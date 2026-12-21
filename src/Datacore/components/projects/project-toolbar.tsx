@@ -1,5 +1,6 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import { removeProjectEnvironment } from '../../utils/claude'
+import { isPhone } from '../../utils/platform'
 import { ContextMenu } from '../shared/context-menu'
 import { Toolbar } from '../shared/toolbar'
 
@@ -13,6 +14,8 @@ const notify = (message: string) => {
 
 /** Bar pinned to the top of a project note with the project menu. */
 export const ProjectToolbar = ({ project }: { project: MarkdownPage }) => {
+  const phone = isPhone()
+
   // The link is read on click: tasks can link the project after this renders.
   const unlinkClaude = () => {
     const removed = removeProjectEnvironment({
@@ -31,7 +34,7 @@ export const ProjectToolbar = ({ project }: { project: MarkdownPage }) => {
     <Toolbar className="justify-end" collapseNoteProperties={false}>
       <ContextMenu
         variant="plain"
-        className="flex size-6 items-center justify-center"
+        className={`flex items-center justify-center ${phone ? 'size-8' : 'size-6'}`}
         options={[
           {
             icon: 'unlink',
@@ -40,7 +43,10 @@ export const ProjectToolbar = ({ project }: { project: MarkdownPage }) => {
           },
         ]}
       >
-        <dc.Icon icon="ellipsis-vertical" className="size-4" />
+        <dc.Icon
+          icon="ellipsis-vertical"
+          className={phone ? 'size-5' : 'size-4'}
+        />
       </ContextMenu>
     </Toolbar>
   )

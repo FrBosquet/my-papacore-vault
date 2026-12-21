@@ -7,6 +7,7 @@ import { ContextMenu } from '../components/shared/context-menu'
 import { Toolbar } from '../components/shared/toolbar'
 import { useFrontmatterState } from '../hooks/frontmatter'
 import { getFile, getFileName, getLeaf } from '../utils/files'
+import { isPhone } from '../utils/platform'
 import { openSpotifyUrl, playSpotifyUrl, toSpotifyUri } from '../utils/spotify'
 import { getTodayDatetime } from '../utils/time'
 
@@ -43,6 +44,9 @@ const formatListeningPeriod = (listening: string) => {
 
 export const AlbumPane = () => {
   const currentFile = dc.useCurrentFile()
+  const phone = isPhone()
+  const iconSize = phone ? 'icon' : 'icon-xs'
+  const textClassName = phone ? 'text-base' : 'text-xs'
   const today = getTodayDatetime()
   const currentPeriod = toListeningPeriod(today)
   const previousPeriod = toListeningPeriod(today.minus({ months: 1 }))
@@ -96,7 +100,7 @@ export const AlbumPane = () => {
   return (
     <Toolbar>
       <Button
-        size="icon-xs"
+        size={iconSize}
         variant="ghost"
         icon="house"
         tooltip="Hub"
@@ -107,7 +111,7 @@ export const AlbumPane = () => {
         }}
       />
       <Button
-        size="icon-xs"
+        size={iconSize}
         icon="play"
         disabled={!hasSpotifyUrl}
         onClick={() => {
@@ -123,7 +127,7 @@ export const AlbumPane = () => {
           variant="ghost"
           icon="user-round"
           tooltip="Ver artista"
-          className="normal-case"
+          className={`normal-case ${textClassName}`}
           onClick={(e) => {
             dc.app.workspace.openLinkText(
               artist.path,
@@ -136,14 +140,18 @@ export const AlbumPane = () => {
         </Button>
       ))}
       {year && (
-        <span className="flex items-center gap-1 text-xs text-primary-500">
+        <span
+          className={`flex items-center gap-1 text-primary-500 ${textClassName}`}
+        >
           <dc.Icon icon="calendar" className="size-3" />
           {year}
         </span>
       )}
       <div className="flex-1" />
       {hasListening && listening ? (
-        <span className="flex items-center gap-1 text-xs text-primary-500">
+        <span
+          className={`flex items-center gap-1 text-primary-500 ${textClassName}`}
+        >
           <dc.Icon icon="calendar-check" className="size-3" />
           Escuchado en {formatListeningPeriod(listening)}
         </span>
@@ -151,6 +159,7 @@ export const AlbumPane = () => {
         <Button
           size="sm"
           icon="calendar-plus"
+          className={textClassName}
           onClick={() => setListening(currentPeriod)}
         >
           Este mes
@@ -161,7 +170,7 @@ export const AlbumPane = () => {
           <Button
             key={value}
             variant="ghost"
-            size="icon-xs"
+            size={iconSize}
             icon="star"
             tooltip={`${value}`}
             className={value <= rating ? 'text-yellow-200' : 'text-primary-600'}
@@ -172,10 +181,13 @@ export const AlbumPane = () => {
       {options.length > 0 && (
         <ContextMenu
           variant="plain"
-          className="flex size-5 items-center justify-center"
+          className={`flex items-center justify-center ${phone ? 'size-8' : 'size-5'}`}
           options={options as [ContextOption, ...ContextOption[]]}
         >
-          <dc.Icon icon="ellipsis-vertical" className="size-3" />
+          <dc.Icon
+            icon="ellipsis-vertical"
+            className={phone ? 'size-5' : 'size-3'}
+          />
         </ContextMenu>
       )}
     </Toolbar>

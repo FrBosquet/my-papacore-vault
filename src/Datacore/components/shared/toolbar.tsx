@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { classMerge } from '../../utils/classMerge'
+import { isPhone } from '../../utils/platform'
 
 // Styled in styles.css: keep those rules if you rename it
 const HOST_CLASS = 'pc-toolbar-host'
@@ -74,6 +75,15 @@ const collapseProperties = (viewContent: HTMLElement) => {
   })
 }
 
+/**
+ * On phones Obsidian's header floats over the note, and the room for it (and
+ * for the system status bar) is padding inside the note's scroller. The bar
+ * goes in there too, so it sits below the header and scrolls with the note.
+ */
+const getPhoneContainer = (anchor: HTMLElement) =>
+  anchor.closest<HTMLElement>('.cm-sizer') ??
+  anchor.closest<HTMLElement>('.markdown-preview-view')
+
 type HostState =
   | { kind: 'pending' }
   | { kind: 'inline' }
@@ -88,8 +98,9 @@ type ToolbarProps = {
 
 /**
  * Bar pinned to the top of the note's pane, above the title, that stays
- * visible while the note scrolls. Falls back to rendering inline when the
- * block is not in a note pane (embeds, hover popovers, canvas...).
+ * visible while the note scrolls. On phones it scrolls with the note. Falls
+ * back to rendering inline when the block is not in a note pane (embeds,
+ * hover popovers, canvas...).
  *
  * Needs the `.pc-toolbar-host` rules from the template's styles.css.
  */
@@ -116,7 +127,17 @@ export const Toolbar = ({
     const el = document.createElement('div')
     el.className = HOST_CLASS
     el.dataset.view = view
-    viewContent.prepend(el)
+
+    const phoneContainer = isPhone() ? getPhoneContainer(anchor) : null
+    if (phoneContainer) {
+      // Edge to edge: cancel the side padding of the note's scroller
+      const scroller =
+        phoneContainer.closest<HTMLElement>('.cm-scroller') ?? phoneContainer
+      const { paddingLeft, paddingRight } = getComputedStyle(scroller)
+      el.style.marginLeft = `-${paddingLeft}`
+      el.style.marginRight = `-${paddingRight}`
+    }
+    ;(phoneContainer ?? viewContent).prepend(el)
     setHost({ kind: 'portal', el })
 
     if (collapseNoteProperties) collapseProperties(viewContent)
@@ -130,6 +151,7 @@ export const Toolbar = ({
     <menu
       className={classMerge(
         'flex justify-start gap-3 px-2 py-2 m-0 items-center w-full bg-surface border-b border-border',
+        isPhone() && 'flex-wrap gap-1.5 px-4 bg-transparent border-none',
         className
       )}
     >

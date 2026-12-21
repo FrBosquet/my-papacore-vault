@@ -1,3 +1,4 @@
+import { isPhone } from '../../utils/platform'
 import {
   getTaskWeekTagFromDate,
   getWeekTagWithOffset,
@@ -28,12 +29,14 @@ export const WeekToolbar = ({ weekTag }: { weekTag: WeekTag }) => {
   const previousWeekTag = getWeekTagWithOffset(weekTag, -1)
   const nextWeekTag = getWeekTagWithOffset(weekTag, 1)
   const label = getRelativeWeekLabel(weekTag)
+  const buttonClassName = isPhone() ? 'h-8 text-base' : undefined
 
   return (
     <Toolbar className="justify-between">
       <Button
         size="sm"
         variant="ghost"
+        className={buttonClassName}
         icon="chevron-left"
         tooltip={`Ver semana anterior (${previousWeekTag})`}
         onClick={(e) => openWeekNote(previousWeekTag, e.ctrlKey || e.metaKey)}
@@ -41,11 +44,16 @@ export const WeekToolbar = ({ weekTag }: { weekTag: WeekTag }) => {
         {previousWeekTag}
       </Button>
       {label && (
-        <span className="text-xs font-semibold uppercase">{label}</span>
+        <span
+          className={`font-semibold uppercase ${isPhone() ? 'text-sm' : 'text-xs'}`}
+        >
+          {label}
+        </span>
       )}
       <Button
         size="sm"
         variant="ghost"
+        className={buttonClassName}
         iconRight="chevron-right"
         tooltip={`Ver semana siguiente (${nextWeekTag})`}
         onClick={(e) => openWeekNote(nextWeekTag, e.ctrlKey || e.metaKey)}
