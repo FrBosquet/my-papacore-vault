@@ -15,6 +15,7 @@ import { LogAnnotationForm } from '../logs/log-annotation-form'
 import { ContextMenu } from '../shared/context-menu'
 import { Dialog, useDialog } from '../shared/dialog'
 import { Toolbar } from '../shared/toolbar'
+import { getToolbarPillClassName } from '../shared/toolbar-pill'
 import { ModalHeader } from '../shared/typography'
 import { ClaudeTaskDialog, useClaudeTask } from './claude-task-dialog'
 import { getTaskContextOptions, openWeekNote } from './task-context-options'
@@ -25,11 +26,7 @@ import {
   useTaskProject,
   useTaskUpdater,
 } from './task-row'
-import {
-  getToolbarPillClassName,
-  TaskComplexitySelect,
-  TaskTypeSelect,
-} from './task-type'
+import { TaskComplexitySelect, TaskTypeSelect } from './task-type'
 import { getWeekColorClass } from './week-color'
 
 const weekLabel = (tag: WeekTag) =>

@@ -12,6 +12,10 @@ import {
   type TaskType,
 } from '../../utils/tasks'
 import { ContextMenu, type ContextOption } from '../shared/context-menu'
+import {
+  getToolbarIconClassName,
+  getToolbarTriggerClassName,
+} from '../shared/toolbar-pill'
 
 export const TASK_TYPE_META: Record<
   TaskType,
@@ -94,25 +98,6 @@ export const TaskTypeBadge = ({
   )
 }
 
-/**
- * Size of every pill in the task toolbar. A fixed height keeps buttons
- * (which get Obsidian's input height) and plain badges on one line.
- */
-export const getToolbarPillClassName = () =>
-  isPhone()
-    ? 'h-8 px-2.5 py-0 text-[0.9rem] leading-none'
-    : 'h-6 px-2 py-0 text-[0.75rem] leading-none'
-
-/** Size of the icons inside the pills of the task toolbar. */
-export const getToolbarIconClassName = () => (isPhone() ? 'size-4' : 'size-3')
-
-const getSelectTriggerClassName = () =>
-  classMerge(
-    'rounded-full font-semibold uppercase',
-    getToolbarPillClassName(),
-    isPhone() && 'gap-1'
-  )
-
 /** Dropdown that sets the task `type`. Shows only the icon on phones. */
 export const TaskTypeSelect = ({ task }: { task: MarkdownPage }) => {
   const type = getTaskType(task)
@@ -136,7 +121,7 @@ export const TaskTypeSelect = ({ task }: { task: MarkdownPage }) => {
     <ContextMenu
       variant="plain"
       className={classMerge(
-        getSelectTriggerClassName(),
+        getToolbarTriggerClassName(),
         meta?.className ?? 'bg-primary-900 text-primary-300'
       )}
       options={options as [ContextOption, ...ContextOption[]]}
@@ -176,7 +161,7 @@ export const TaskComplexitySelect = ({ task }: { task: MarkdownPage }) => {
     <ContextMenu
       variant="plain"
       className={classMerge(
-        getSelectTriggerClassName(),
+        getToolbarTriggerClassName(),
         complexity != null
           ? COMPLEXITY_COLOR[complexity]
           : 'bg-primary-900 text-primary-300'
