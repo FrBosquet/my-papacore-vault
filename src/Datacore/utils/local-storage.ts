@@ -6,6 +6,7 @@ type LSKey =
   | 'papacore:task:last-project-path'
   | 'papacore:task:widget:is-kanban'
   | 'papacore:claude:project-environments'
+  | `papacore:project:section-open:${string}`
 
 export const getLS = (key: LSKey) => {
   return localStorage.getItem(key) ?? undefined

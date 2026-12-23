@@ -8,6 +8,7 @@ import { Dialog, useDialog } from '../components/shared/dialog'
 import { Scroller } from '../components/shared/scroller'
 import { TaskRow } from '../components/tasks/task-row'
 import { createFromTemplate } from '../utils/files'
+import { useLocalState } from '../utils/local-storage'
 import {
   type DoneTaskGroup,
   getTasksByMoment,
@@ -33,22 +34,24 @@ const PastTaskGroups = ({ groups }: { groups: DoneTaskGroup[] }) => (
   </>
 )
 
-const TaskHistorySection = ({
+/** Folded by default. Remembers on this device whether it was left open. */
+const FoldableSection = ({
   title,
-  icon,
-  tasks,
-  defaultOpen = false,
+  count,
+  projectPath,
   actions,
+  children,
 }: {
   title: string
-  icon: IconName
-  tasks: MarkdownPage[]
-  defaultOpen?: boolean
+  count: number
+  projectPath: string
   actions?: ComponentChildren
+  children: ComponentChildren
 }) => {
-  const [open, setOpen] = dc.useState(defaultOpen)
-  const { ref: dialogRef } = useDialog()
-  const groups = groupTasksByDoneRecency(tasks)
+  const [open, setOpen] = useLocalState(
+    `papacore:project:section-open:${projectPath}:${title}`,
+    false
+  )
 
   return (
     <section>
@@ -60,9 +63,38 @@ const TaskHistorySection = ({
           className="px-0 text-sm text-theme-accent hover:text-theme-accent-hover"
           onClick={() => setOpen((current) => !current)}
         >
-          {title}: ({tasks.length})
+          {title}: ({count})
         </Button>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1">{actions}</div>
+      </header>
+      {open && children}
+    </section>
+  )
+}
+
+const TaskHistorySection = ({
+  title,
+  icon,
+  tasks,
+  projectPath,
+  actions,
+}: {
+  title: string
+  icon: IconName
+  tasks: MarkdownPage[]
+  projectPath: string
+  actions?: ComponentChildren
+}) => {
+  const { ref: dialogRef } = useDialog()
+  const groups = groupTasksByDoneRecency(tasks)
+
+  return (
+    <FoldableSection
+      title={title}
+      count={tasks.length}
+      projectPath={projectPath}
+      actions={
+        <>
           <Dialog
             title={`${title} (${tasks.length})`}
             icon={icon}
@@ -81,14 +113,13 @@ const TaskHistorySection = ({
             </div>
           </Dialog>
           {actions}
-        </div>
-      </header>
-      {open && (
-        <Scroller className="max-h-56 mt-2">
-          <PastTaskGroups groups={groups} />
-        </Scroller>
-      )}
-    </section>
+        </>
+      }
+    >
+      <Scroller className="max-h-56 mt-2">
+        <PastTaskGroups groups={groups} />
+      </Scroller>
+    </FoldableSection>
   )
 }
 
@@ -170,14 +201,15 @@ export const ProjectManager = () => {
       )}
 
       {future.length > 0 && (
-        <>
-          <h3 className="uppercase p-0 m-0 text-sm tracking-wide font-semibold text-theme-accent">
-            Future tasks: ({future.length})
-          </h3>
+        <FoldableSection
+          title="Future tasks"
+          count={future.length}
+          projectPath={thisProject.$path}
+        >
           {future.sort(taskSorter).map((subtask) => (
             <TaskRow key={subtask.$id} task={subtask} />
           ))}
-        </>
+        </FoldableSection>
       )}
 
       {past.length > 0 && (
@@ -185,7 +217,7 @@ export const ProjectManager = () => {
           title="Past tasks"
           icon="history"
           tasks={past}
-          defaultOpen
+          projectPath={thisProject.$path}
           actions={
             inReview.length > 0 && (
               <Button
@@ -205,6 +237,7 @@ export const ProjectManager = () => {
           title="Discarded tasks"
           icon="trash"
           tasks={discarded}
+          projectPath={thisProject.$path}
         />
       )}
     </Card>
