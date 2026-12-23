@@ -2,6 +2,7 @@ import type { MarkdownPage } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
 import { classMerge } from '../../utils/classMerge'
 import { getFrontmatterValue } from '../../utils/markdown'
+import { isPhone } from '../../utils/platform'
 import {
   addToWeek,
   getTaskWeekTagFromDate,
@@ -156,11 +157,14 @@ export const KanbanTaskCard = ({
               {task.$name}
             </Link>
             <footer className="flex justify-between items-center gap-1">
-              <KanbanMetaBadge>
-                {done
-                  ? `Completado ${done.toLocaleString()}`
-                  : getContextualUpdateLabel(task.$mtime)}
-              </KanbanMetaBadge>
+              {/* Phone columns are too narrow for the date and the badges. */}
+              {!isPhone() && (
+                <KanbanMetaBadge>
+                  {done
+                    ? `Completado ${done.toLocaleString()}`
+                    : getContextualUpdateLabel(task.$mtime)}
+                </KanbanMetaBadge>
+              )}
               <span className="flex items-center gap-1.5 shrink-0 min-h-5 pr-6">
                 <TaskTypeBadge task={task} className={footerBadgeClassName} />
                 {weekTag && (
