@@ -4,6 +4,7 @@ import { Card } from '../shared/card'
 import { Link } from '../shared/link'
 import { Scroller } from '../shared/scroller'
 import { WidgetItem } from '../shared/widget'
+import { AddProjectModal } from './add-modal'
 
 export const ProjectsWidget = () => {
   const projects = dc
@@ -16,9 +17,12 @@ export const ProjectsWidget = () => {
 
   return (
     <Card>
-      <Link path="Projects/Hub.base" icon="folder-kanban">
-        Working on
-      </Link>
+      <header className="flex justify-between items-center">
+        <Link path="Projects/Hub.base" icon="folder-kanban">
+          Working on
+        </Link>
+        <AddProjectModal />
+      </header>
       <Scroller
         className="h-30 @container w-full"
         wrapperClassName="gap-2 grid grid-cols-2 @[540px]:grid-cols-3"

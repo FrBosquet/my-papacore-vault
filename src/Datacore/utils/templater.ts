@@ -8,10 +8,7 @@ type TemplaterCore = {
     filename?: string,
     open_new_note?: boolean
   ) => Promise<TFile | undefined>
-  overwrite_file_commands: (
-    file: TFile,
-    active_file?: boolean
-  ) => Promise<void>
+  overwrite_file_commands: (file: TFile, active_file?: boolean) => Promise<void>
 }
 
 const getTemplaterCore = (): TemplaterCore => {
@@ -78,29 +75,4 @@ export const createNewTask = async (title: string) => {
     false
   )
   return file
-}
-
-export const createNewReadLater = async (
-  title: string,
-  url: string,
-  why: string
-) => {
-  const template = findTFile('later')
-  if (!template) {
-    throw new Error('Read later template not found')
-  }
-  const templater = getTemplaterCore()
-  const targetFile = await templater.create_new_note_from_template(
-    template,
-    'Readlist',
-    title,
-    false
-  )
-  if (targetFile) {
-    await dc.app.fileManager.processFrontMatter(targetFile, (frontmatter) => {
-      frontmatter.url = url
-      frontmatter.why = why
-    })
-  }
-  return targetFile
 }

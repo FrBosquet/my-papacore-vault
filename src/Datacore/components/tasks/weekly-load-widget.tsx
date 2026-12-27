@@ -10,6 +10,7 @@ import {
 import { getTodayDatetime } from '../../utils/time'
 import { Card } from '../shared/card'
 import { Link } from '../shared/link'
+import { AddWeekModal } from './add-week-modal'
 
 const WEEKS = 8
 
@@ -113,7 +114,8 @@ export const WeeklyLoadWidget = () => {
           <dc.Icon icon="chart-column" className="size-4" />
           Carga semanal
         </p>
-        <p className="m-0 text-xs text-primary-300">
+        <AddWeekModal />
+        <p className="m-0 w-full text-xs text-primary-300">
           Esta semana {formatHours(current.completed)} /{' '}
           {formatHours(getPlanned(current))} · Media de las {WEEKS - 1}{' '}
           anteriores {formatHours(average)}

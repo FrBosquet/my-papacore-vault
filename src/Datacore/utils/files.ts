@@ -73,6 +73,17 @@ const getTemplateContent = async (templateName: string) => {
   return null
 }
 
+/**
+ * Creates the folder of `path` when missing: vault.create needs it to exist.
+ * Only for paths with a sanitized name, or a `/` in it would become a folder.
+ */
+export const ensureFolder = async (path: string) => {
+  const folder = path.split('/').slice(0, -1).join('/')
+  if (folder && !dc.app.vault.getFolderByPath(folder)) {
+    await dc.app.vault.createFolder(folder)
+  }
+}
+
 export const createFromTemplate = async (
   targetPath: string,
   templatePath: string,

@@ -1,5 +1,6 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import { AddAlbumModal } from '../components/music/add-album-modal'
+import { AddArtistModal } from '../components/music/add-artist-modal'
 import { AlbumViz } from '../components/music/album-viz'
 import { AlbumDialog } from '../components/music/albums-dialog'
 import { SongViz } from '../components/music/song-viz'
@@ -56,6 +57,7 @@ export const Music = () => {
         </div>
         <AlbumDialog albums={albumList.unlisted} />
         <AddAlbumModal />
+        <AddArtistModal />
       </menu>
 
       <main
