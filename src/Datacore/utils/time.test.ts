@@ -2,7 +2,9 @@ import { DateTime } from 'luxon'
 import {
   getContextualUpdateLabel,
   getDoneRecency,
+  getRelativeDayLabel,
   getTodayString,
+  getYearColumn,
 } from './time'
 
 describe('getDoneRecency', () => {
@@ -62,6 +64,41 @@ describe('getContextualUpdateLabel', () => {
     expect(label('2026-06-01T08:00:00')).toBe('Actualizado hace 5 meses')
     expect(label('2025-11-11T08:00:00')).toBe('Actualizado el año pasado')
     expect(label('2024-01-01T08:00:00')).toBe('Actualizado hace 2 años')
+  })
+})
+
+describe('getRelativeDayLabel', () => {
+  const now = DateTime.fromISO('2027-01-02', { zone: 'local' })
+
+  const label = (iso: string) =>
+    getRelativeDayLabel(DateTime.fromISO(iso, { zone: 'local' }), now)
+
+  it('says how long ago the day was', () => {
+    expect(label('2027-01-02')).toBe('Hoy')
+    expect(label('2027-01-01')).toBe('Ayer')
+    expect(label('2026-12-30')).toBe('Hace 3 días')
+    expect(label('2026-12-12')).toBe('Hace 21 días')
+    expect(label('2026-12-02')).toBe('Hace 1 mes')
+    expect(label('2026-10-13')).toBe('Hace 2 meses')
+    expect(label('2025-06-15')).toBe('Hace 1 año')
+  })
+})
+
+describe('getYearColumn', () => {
+  const column = (iso: string) =>
+    getYearColumn(DateTime.fromISO(iso, { zone: 'local' }))
+
+  it('matches the ISO week when the year starts in week 1', () => {
+    expect(column('2026-01-01')).toBe(1)
+    expect(column('2026-01-05')).toBe(2)
+    expect(column('2026-12-31')).toBe(53)
+  })
+
+  it('keeps January first and December last in any other year', () => {
+    // ISO weeks 53 and 1
+    expect(column('2027-01-01')).toBe(1)
+    expect(column('2027-01-04')).toBe(2)
+    expect(column('2025-12-31')).toBe(53)
   })
 })
 

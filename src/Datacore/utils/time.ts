@@ -72,6 +72,29 @@ export const getSemanticDateOffset = (datetime: DateTime, long = false) => {
   return datetime.toFormat('MMM dd')
 }
 
+/**
+ * Column of a day in a calendar of its year with a row per day of the week,
+ * from 1. Unlike the ISO week number, it never sends the first days of January
+ * to the last week, nor the last days of December to the first one.
+ */
+export const getYearColumn = (datetime: DateTime) => {
+  const offset = datetime.startOf('year').weekday - 1
+  return Math.floor((datetime.ordinal - 1 + offset) / 7) + 1
+}
+
+/** How long ago a day was: Hoy, Ayer, Hace 3 días, Hace 2 meses... */
+export const getRelativeDayLabel = (
+  datetime: DateTime,
+  now: DateTime = getTodayDatetime()
+) => {
+  const days = Math.round(now.diff(datetime, 'days').days)
+  if (days === 0) return 'Hoy'
+  if (days === 1) return 'Ayer'
+
+  const label = datetime.toRelative({ base: now, locale: 'es' }) ?? ''
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
 const sameIsoWeek = (a: DateTime, b: DateTime) =>
   a.weekYear === b.weekYear && a.weekNumber === b.weekNumber
 

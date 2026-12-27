@@ -11,43 +11,27 @@ import {
   getFile,
   getLeaf,
 } from '../../utils/files'
-import { calculateStreak } from '../../utils/habits'
+import {
+  calculateStreak,
+  DEFAULT_CATEGORY,
+  getCategoryLabel,
+  groupByCategory,
+  HABITS_QUERY,
+  type Habit,
+  toHabit,
+} from '../../utils/habits'
 import { getDailyNotePath, getTodayDatetime } from '../../utils/time'
 import { Button } from '../shared/button'
 import { Card } from '../shared/card'
 import { Link } from '../shared/link'
 import { LongPressButton } from '../shared/long-press-button'
-
-type Habit = {
-  key: string
-  label: string
-  icon: string
-  category: string
-  highlight: boolean
-  tooltip: string
-  skipon: number[]
-}
-
-const CATEGORIES_ORDER = ['trabajo', 'mañana', 'tarde', 'noche']
+import { AddHabitModal } from './add-modal'
 
 export const HabitWidget = () => {
   const habitList = dc
-    .useQuery<MarkdownPage>(`@page and path("Habits")`)
-    .filter((p) => p.value('paused') !== true)
-    .map(
-      (page): Habit => ({
-        key: page.$name,
-        label: page.value('label') as string,
-        icon: page.value('icon') as string,
-        category: page.value('category') as string,
-        highlight: page.value('highlight') as boolean,
-        tooltip: ``,
-        skipon: (() => {
-          const skipon = page.value('skipon')
-          return skipon != null ? (skipon as string).split(',').map(Number) : []
-        })(),
-      })
-    )
+    .useQuery<MarkdownPage>(HABITS_QUERY)
+    .map(toHabit)
+    .filter((habit) => !habit.paused)
     .sort((a, b) => a.key.localeCompare(b.key))
 
   const [isLoading, setIsLoading] = dc.useState(false)
@@ -102,36 +86,16 @@ export const HabitWidget = () => {
   const filteredHabits = habitList.filter(
     (habit) => !habit.skipon.includes(weekday)
   )
-  const byCategory = Object.entries(
-    filteredHabits.reduce(
-      (acc, habit) => {
-        const category = habit.category ?? 'default'
-
-        if (!acc[category]) {
-          acc[category] = []
-        }
-
-        acc[category].push(habit)
-        return acc
-      },
-      {} as Record<string, Habit[]>
-    )
-  ).sort((a, b) => {
-    const aIndex = CATEGORIES_ORDER.indexOf(a[0])
-    const bIndex = CATEGORIES_ORDER.indexOf(b[0])
-
-    if (aIndex === bIndex) {
-      return a[0].localeCompare(b[0])
-    }
-
-    return aIndex - bIndex
-  })
+  const byCategory = groupByCategory(filteredHabits)
 
   return (
     <Card>
-      <Link icon="shell" path="TODAY.md">
-        Habits
-      </Link>
+      <header className="flex justify-between items-center">
+        <Link icon="shell" path="Habits/Hub.md">
+          Hábitos
+        </Link>
+        <AddHabitModal />
+      </header>
 
       {/* time control */}
       <section className="flex-1 flex justify-center">
@@ -174,9 +138,9 @@ export const HabitWidget = () => {
       <section className="grid grid-cols-auto-4 gap-2">
         {byCategory.map(([category, habits]) => (
           <>
-            {category !== 'default' && (
+            {category !== DEFAULT_CATEGORY && (
               <p className="text-xs uppercase font-semibold col-span-full">
-                {category.replace('_', ' ')}
+                {getCategoryLabel(category)}
               </p>
             )}
             {habits.map((habit) => (
@@ -276,10 +240,10 @@ const HabitToggle = ({
     }
 
     if (streak?.type === 'hiatus') {
-      return `${streak?.days} days`
+      return `${streak?.days} días`
     }
 
-    return 'Never done'
+    return 'Nunca'
   }
 
   const handleLongPress = async () => {
