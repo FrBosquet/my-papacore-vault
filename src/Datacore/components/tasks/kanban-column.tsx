@@ -61,7 +61,8 @@ export const KanbanColumn = ({
           {tasks.length + skeletons.length}
         </span>
       </header>
-      <div className="space-y-2">
+      {/* Room for 4 or 5 cards: the rest scroll under the title */}
+      <div className="space-y-2 max-h-112 overflow-y-auto">
         {skeletons.map((note) => (
           <KanbanTaskSkeleton key={note.path} note={note} />
         ))}
