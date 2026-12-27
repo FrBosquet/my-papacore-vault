@@ -70,8 +70,12 @@ export const InputField = ({
           name={id}
           placeholder={placeholder}
           aria-invalid={error ? true : undefined}
-          // Obsidian sets no height for date inputs, and iOS centers their value
-          className="w-full min-w-0 flex-1 h-(--input-height) [&::-webkit-date-and-time-value]:text-start"
+          className={classMerge(
+            'w-full min-w-0 flex-1',
+            // Obsidian sets no height for date inputs, and iOS centers their value
+            type === 'date' &&
+              'h-(--input-height) [&::-webkit-date-and-time-value]:text-start'
+          )}
         />
         {action}
       </div>

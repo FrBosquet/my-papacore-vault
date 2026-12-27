@@ -1,6 +1,7 @@
 import type { Link as LinkType, MarkdownPage } from '@blacksmithgu/datacore'
 import {
   createFromTemplate,
+  ensureFolder,
   fileExists,
   getFile,
   getLeaf,
@@ -30,6 +31,7 @@ export type TaskMenuAction =
 export const openWeekNote = async (weekTag: WeekTag, newLeaf = false) => {
   const weekPath = getPathFromTag(weekTag)
   if (!fileExists(weekPath)) {
+    await ensureFolder(weekPath)
     await createFromTemplate(weekPath, 'week')
   }
   const file = getFile(weekPath)

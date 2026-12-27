@@ -159,6 +159,26 @@ dialog::backdrop {
   opacity: 0.8;
 }
 
+/*
+ * Obsidian draws no input borders on phones and paints inputs and selects with
+ * different variables, so the theme can hide the inputs in a dialog. Give all
+ * of them the same color, squared like the dialog.
+ */
+.is-mobile
+  dialog
+  :is(select, textarea, input:is([type='text'], [type='number'], [type='date'])) {
+  background-color: var(--color-surface-alt);
+  border-radius: 0;
+}
+
+/* Obsidian only leaves room for the icon at the left on desktop */
+.is-android
+  dialog
+  input[type='date']:not([disabled='true'])::-webkit-calendar-picker-indicator {
+  left: auto;
+  right: var(--size-4-4);
+}
+
 /* Hide outline and edit button in datacore blocks */
 .cm-lang-datacorejsx {
   box-shadow: none !important;

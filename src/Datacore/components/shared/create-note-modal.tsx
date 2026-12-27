@@ -55,7 +55,13 @@ const Field = ({ id, field }: { id: string; field: NoteField }) => {
       {field.helpText && (
         <span className="text-faint text-xs">{field.helpText}</span>
       )}
-      <select id={id} name={id} defaultValue={field.defaultValue ?? ''}>
+      <select
+        id={id}
+        name={id}
+        // Obsidian's class for the arrow
+        className="dropdown"
+        defaultValue={field.defaultValue ?? ''}
+      >
         {!field.required && <option value="">-</option>}
         {field.options?.map((option) => {
           const { label, value } =

@@ -17,11 +17,11 @@ export const AddWeekModal = () => {
 
   return (
     <CreateNoteModal
-      title="Add week"
+      title="Añadir semana"
       template="week"
       getPath={(tag) => (isWeekTag(tag) ? getPathFromTag(tag) : undefined)}
       nameField={{
-        label: 'Week',
+        label: 'Semana',
         type: 'select',
         options: weeks,
         defaultValue: weeks[1],

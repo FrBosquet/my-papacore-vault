@@ -2,41 +2,54 @@ import { CreateNoteModal } from '../shared/create-note-modal'
 
 export const AddChallengeModal = () => (
   <CreateNoteModal
-    title="Add challenge"
+    title="Añadir reto"
     template="challenge"
     folder="Challenges"
     fields={[
       {
         key: 'category',
+        label: 'Categoría',
         type: 'select',
-        options: ['learning', 'reading', 'health'],
+        options: [
+          { label: 'Aprendizaje', value: 'learning' },
+          { label: 'Lectura', value: 'reading' },
+          { label: 'Salud', value: 'health' },
+        ],
         defaultValue: 'learning',
         required: true,
       },
       {
         key: 'start',
+        label: 'Inicio',
         type: 'date',
-        helpText: 'Leave it empty to keep it as a future challenge.',
+        helpText: 'Déjalo vacío para guardarlo como reto futuro.',
       },
       {
         key: 'target',
-        placeholder: '300 pages',
-        helpText: 'A number followed by its units.',
+        label: 'Objetivo',
+        placeholder: '300 páginas',
+        helpText: 'Un número seguido de sus unidades.',
         pattern: '\\d+( .+)?',
       },
       {
         key: 'progressFn',
-        label: 'Progress',
+        label: 'Progreso',
         type: 'select',
         options: [
-          { label: 'Value of the last log', value: 'value' },
-          { label: 'Number of logs', value: 'count' },
-          { label: 'Days since the first log', value: 'days' },
+          { label: 'Valor del último registro', value: 'value' },
+          { label: 'Número de registros', value: 'count' },
+          { label: 'Días desde el primer registro', value: 'days' },
         ],
         defaultValue: 'value',
         required: true,
       },
-      { key: 'tags', type: 'list', placeholder: 'books, learning' },
+      {
+        key: 'tags',
+        label: 'Etiquetas',
+        type: 'list',
+        placeholder: 'books, learning',
+        helpText: 'Separadas por comas.',
+      },
     ]}
   />
 )
