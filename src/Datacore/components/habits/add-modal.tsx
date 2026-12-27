@@ -15,10 +15,11 @@ export const AddHabitModal = () => {
       folder="Habits"
       nameField={{
         // The name is the property of the daily notes that stores the habit
+        // and it does not include the category, which can change
         helpText:
-          'Propiedad de las notas diarias: letras, números y guiones bajos.',
-        placeholder: 'personal_lectura',
-        pattern: '[A-Za-z_][A-Za-z0-9_]*',
+          'Propiedad de las notas diarias: minúsculas, números y guiones bajos, sin la categoría.',
+        placeholder: 'make_bed',
+        pattern: '[a-z][a-z0-9]*(_[a-z0-9]+)*',
       }}
       fields={[
         {
