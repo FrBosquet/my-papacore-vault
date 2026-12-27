@@ -1,16 +1,9 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import { removeProjectEnvironment } from '../../utils/claude'
+import { notify } from '../../utils/notify'
 import { isPhone } from '../../utils/platform'
 import { ContextMenu } from '../shared/context-menu'
 import { Toolbar } from '../shared/toolbar'
-
-// Obsidian exposes Notice as a global, but its types only export it.
-const notify = (message: string) => {
-  const { Notice } = window as unknown as {
-    Notice: new (message: string) => unknown
-  }
-  new Notice(message)
-}
 
 /** Bar pinned to the top of a project note with the project menu. */
 export const ProjectToolbar = ({ project }: { project: MarkdownPage }) => {

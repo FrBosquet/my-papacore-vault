@@ -32,6 +32,8 @@ type Props = {
   options: [ContextOption, ...ContextOption[]]
   className?: string
   variant?: Parameters<typeof getVariant>[0]
+  /** The trigger does nothing, e.g. while the last action is being saved */
+  disabled?: boolean
 }
 
 const DRAWER_ANIMATION = { duration: 200, easing: 'ease-out' }
@@ -44,7 +46,7 @@ const DRAWER_CLOSE_DISTANCE = 80
  * The menu is flipped to stay inside the viewport.
  * On phones it is a drawer from the bottom that closes by dragging it down.
  */
-export const ContextMenu = ({ children, options, className, variant }: Props) => {
+export const ContextMenu = ({ children, options, className, variant, disabled }: Props) => {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -83,6 +85,9 @@ export const ContextMenu = ({ children, options, className, variant }: Props) =>
   const handleTriggerClick = (e: MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
+
+    // Not the native attribute: the click would go to what is behind, e.g. a link
+    if (disabled) return
 
     dialogRef.current?.showModal()
 
@@ -162,8 +167,9 @@ export const ContextMenu = ({ children, options, className, variant }: Props) =>
       <button
         ref={triggerRef}
         type="button"
+        aria-disabled={disabled}
         onClick={handleTriggerClick}
-        className={classMerge(getVariant(variant), className)}
+        className={classMerge(getVariant(variant), className, disabled && 'cursor-progress')}
       >
         {children}
       </button>

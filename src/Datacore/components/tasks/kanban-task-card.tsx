@@ -1,5 +1,6 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
+import { usePendingUpdate } from '../../hooks/pending'
 import { classMerge } from '../../utils/classMerge'
 import { getFrontmatterValue } from '../../utils/markdown'
 import { isPhone } from '../../utils/platform'
@@ -8,6 +9,7 @@ import {
   getTaskWeekTagFromDate,
   getWeekFromTag,
   getWeekFromTags,
+  isJustCreated,
   moveToDiscarded,
   removeFromWeek,
   type STATUSES,
@@ -17,6 +19,7 @@ import { LogAnnotationForm } from '../logs/log-annotation-form'
 import { ContextMenu } from '../shared/context-menu'
 import { Dialog, useDialog } from '../shared/dialog'
 import { Link } from '../shared/link'
+import { LoadingIcon } from '../shared/loading-icon'
 import { ModalHeader } from '../shared/typography'
 import { ClaudeTaskDialog, useClaudeTask } from './claude-task-dialog'
 import { KanbanDueBadge } from './kanban-due-badge'
@@ -66,6 +69,7 @@ export const KanbanTaskCard = ({
 
   const { ref: dialogRef, open, close } = useDialog()
   const claude = useClaudeTask(task)
+  const isSaving = usePendingUpdate(task) !== undefined
   const isDone = status === 'done'
   const isInReview = status === 'in-review'
   const isCompleted = isInReview || isDone
@@ -114,11 +118,18 @@ export const KanbanTaskCard = ({
         <LogAnnotationForm targetPage={task} onSubmit={close} />
       </Dialog>
       <ClaudeTaskDialog task={task} dialog={claude.dialog} />
-      <div className="relative">
+      <div
+        aria-busy={isSaving}
+        className={classMerge(
+          'relative transition-opacity',
+          isSaving && 'opacity-60',
+          isJustCreated(task) && 'animate-fade-in motion-reduce:animate-none'
+        )}
+      >
         <button
           data-dragging={isDragging}
           type="button"
-          draggable
+          draggable={!isSaving}
           onDragStart={(event: DragEvent) => onDragStart(event, task)}
           onDragEnd={onDragEnd}
           className={classMerge(
@@ -188,8 +199,13 @@ export const KanbanTaskCard = ({
             isCompleted && 'text-primary-950 hover:text-primary-800'
           )}
           options={options}
+          disabled={isSaving}
         >
-          <dc.Icon icon="ellipsis-vertical" className="size-3" />
+          <LoadingIcon
+            icon="ellipsis-vertical"
+            isLoading={isSaving}
+            className="size-3"
+          />
         </ContextMenu>
       </div>
     </>

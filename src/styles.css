@@ -94,6 +94,13 @@
   --breakpoint-3xl: 1900px;
 
   --animate-shimmer: shimmer 3s linear infinite;
+  --animate-fade-in: fade-in 400ms ease-out;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
 
   @keyframes shimmer {
     0% {

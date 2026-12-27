@@ -1,8 +1,10 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import { classMerge } from '../../utils/classMerge'
 import { getFrontmatterValue } from '../../utils/markdown'
+import type { PendingNote } from '../../utils/pending'
 import { STATUSES } from '../../utils/tasks'
 import { KanbanTaskCard } from './kanban-task-card'
+import { KanbanTaskSkeleton } from './task-skeleton'
 
 export type KanbanColumnKey = (typeof STATUSES)[number] | 'carryover'
 
@@ -16,6 +18,8 @@ interface Props {
   label: string
   status: KanbanColumnKey
   tasks: MarkdownPage[]
+  /** Tasks being created that will show up in this column */
+  skeletons: PendingNote[]
   isDragOver: boolean
   onDragOver: (event: DragEvent, status: KanbanColumnKey) => void
   onDragLeave: () => void
@@ -29,6 +33,7 @@ export const KanbanColumn = ({
   label,
   status,
   tasks,
+  skeletons,
   isDragOver,
   onDragOver,
   onDragLeave,
@@ -52,9 +57,14 @@ export const KanbanColumn = ({
         <h4 className="text-xs font-semibold uppercase tracking-wide text-primary-300">
           {label}
         </h4>
-        <span className="text-[0.65rem] text-primary-500">{tasks.length}</span>
+        <span className="text-[0.65rem] text-primary-500">
+          {tasks.length + skeletons.length}
+        </span>
       </header>
       <div className="space-y-2">
+        {skeletons.map((note) => (
+          <KanbanTaskSkeleton key={note.path} note={note} />
+        ))}
         {tasks.map((task) => {
           const taskStatus = getFrontmatterValue<string>(task, 'status')
           const cardStatus =

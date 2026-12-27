@@ -3,13 +3,19 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { Button } from '../components/shared/button'
 import { TaskRow } from '../components/tasks/task-row'
+import { TaskRowSkeleton } from '../components/tasks/task-skeleton'
 import { WeekSummary } from '../components/tasks/week-summary'
 import { WeekToolbar } from '../components/tasks/week-toolbar'
+import { usePendingNotes, usePendingUpdates } from '../hooks/pending'
 import {
   addToWeek,
   getDateFromWeekTag,
+  getNewTaskValues,
+  getPendingTasksByMoment,
   getTagFromFileName,
   getTasksByMoment,
+  TASK_QUERY_SETTINGS,
+  TASKS_FOLDER,
   taskSorter,
 } from '../utils/tasks'
 
@@ -123,24 +129,43 @@ export const WeekManager = () => {
   const targetWeek = getDateFromWeekTag(tag)
 
   // I need the tasks that are tagged with the week tag
-  const assignedTasks = dc.useQuery<MarkdownPage>(`
+  const assignedTasks = dc.useQuery<MarkdownPage>(
+    `
     @page
     AND path("Kanban/Tasks")
     AND #${tag}
-  `)
+  `,
+    TASK_QUERY_SETTINGS
+  )
 
-  const tasksNotInThisWeek = dc.useQuery<MarkdownPage>(`
+  const tasksNotInThisWeek = dc.useQuery<MarkdownPage>(
+    `
     @page
     AND path("Kanban/Tasks")
     AND !["backlog", "in-review", "done", "discarded"].contains(status)
     AND !#${tag}
-  `)
+  `,
+    TASK_QUERY_SETTINGS
+  )
 
-  const backlogTasks = dc.useQuery<MarkdownPage>(`
+  const backlogTasks = dc.useQuery<MarkdownPage>(
+    `
     @page
     AND path("Kanban/Tasks")
     AND status = "backlog"
-  `)
+  `,
+    TASK_QUERY_SETTINGS
+  )
+
+  const getPendingUpdate = usePendingUpdates()
+  const skeletons = getPendingTasksByMoment(
+    usePendingNotes(TASKS_FOLDER, [
+      ...assignedTasks,
+      ...tasksNotInThisWeek,
+      ...backlogTasks,
+    ]),
+    tag
+  )
 
   const { carryOver, future } = getTasksByMoment(tasksNotInThisWeek, tag)
 
@@ -198,6 +223,14 @@ export const WeekManager = () => {
     ? [...visibleBacklog].sort(byOldestUpdate)
     : [...visibleBacklog].sort(taskSorter)
 
+  const backlogSkeletons = activeProjectPath
+    ? skeletons.nonWeek.filter(
+        (note) =>
+          normalizePath(getNewTaskValues(note).parentPath ?? '') ===
+          activeProjectPath
+      )
+    : skeletons.nonWeek
+
   const handleCarryAll = () => {
     carryOver.forEach((task) => {
       addToWeek(task, tag)
@@ -211,7 +244,10 @@ export const WeekManager = () => {
         Tagged as <strong>{tag}</strong>
       </p>
       <WeekSummary tasks={assignedTasks} />
-      <h3>This week ({assignedTasks.length}):</h3>
+      <h3>This week ({assignedTasks.length + skeletons.present.length}):</h3>
+      {skeletons.present.map((note) => (
+        <TaskRowSkeleton key={note.path} note={note} />
+      ))}
       {assignedTasks.length > 0 &&
         assignedTasks
           .sort(taskSorter)
@@ -219,20 +255,24 @@ export const WeekManager = () => {
             <TaskRow key={subtask.$id} task={subtask} targetWeek={targetWeek} />
           ))}
 
-      {carryOver.length > 0 && (
+      {carryOver.length + skeletons.carryOver.length > 0 && (
         <>
           <header className="flex items-center justify-between">
             <h3 className="uppercase p-0 m-0 text-sm tracking-wide font-semibold text-theme-accent">
-              Carryover ({carryOver.length})
+              Carryover ({carryOver.length + skeletons.carryOver.length})
             </h3>
             <Button
               iconRight="calendar-arrow-up"
               size="sm"
+              isLoading={carryOver.some(getPendingUpdate)}
               onClick={handleCarryAll}
             >
               Carry all
             </Button>
           </header>
+          {skeletons.carryOver.map((note) => (
+            <TaskRowSkeleton key={note.path} note={note} />
+          ))}
           {carryOver.length > 0 &&
             carryOver
               .sort(taskSorter)
@@ -247,9 +287,12 @@ export const WeekManager = () => {
         </>
       )}
 
-      {future.length > 0 && (
+      {future.length + skeletons.future.length > 0 && (
         <>
-          <h3>Future ({future.length}):</h3>
+          <h3>Future ({future.length + skeletons.future.length}):</h3>
+          {skeletons.future.map((note) => (
+            <TaskRowSkeleton key={note.path} note={note} />
+          ))}
           {future.length > 0 &&
             future
               .sort(taskSorter)
@@ -263,9 +306,9 @@ export const WeekManager = () => {
         </>
       )}
 
-      {backlogTasks.length > 0 && (
+      {backlogTasks.length + skeletons.nonWeek.length > 0 && (
         <>
-          <h3>Backlog ({orderedBacklog.length}):</h3>
+          <h3>Backlog ({orderedBacklog.length + backlogSkeletons.length}):</h3>
           <TabScroller>
             <Button
               size="sm"
@@ -292,6 +335,9 @@ export const WeekManager = () => {
               )
             })}
           </TabScroller>
+          {backlogSkeletons.map((note) => (
+            <TaskRowSkeleton key={note.path} note={note} />
+          ))}
           {orderedBacklog.map((subtask) => (
             <TaskRow key={subtask.$id} task={subtask} targetWeek={targetWeek} />
           ))}

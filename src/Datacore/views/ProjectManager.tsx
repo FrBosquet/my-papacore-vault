@@ -7,14 +7,22 @@ import { Card } from '../components/shared/card'
 import { Dialog, useDialog } from '../components/shared/dialog'
 import { Scroller } from '../components/shared/scroller'
 import { TaskRow } from '../components/tasks/task-row'
+import { TaskRowSkeleton } from '../components/tasks/task-skeleton'
+import { usePendingNotes, usePendingUpdates } from '../hooks/pending'
 import { createFromTemplate } from '../utils/files'
 import { useLocalState } from '../utils/local-storage'
+import { trackCreation } from '../utils/pending'
 import {
   type DoneTaskGroup,
+  getNewTaskValues,
+  getPendingTasksByMoment,
   getTasksByMoment,
   getTaskWeekTagFromDate,
   groupTasksByDoneRecency,
   moveToDone,
+  type NewTaskValues,
+  TASK_QUERY_SETTINGS,
+  TASKS_FOLDER,
   taskSorter,
 } from '../utils/tasks'
 import { getTodayDatetime } from '../utils/time'
@@ -131,21 +139,40 @@ export const ProjectManager = () => {
     const formData = new FormData(target)
     const task = formData.get('task') as string
 
-    await createFromTemplate(`Kanban/Tasks/${task}.md`, 'task', (content) => {
-      content.setFrontmatter('parent', `"${thisProject.$link.toString()}"`)
-      content.setFrontmatter('status', 'backlog')
-      return content
-    })
+    const path = `${TASKS_FOLDER}/${task}.md`
+    const values: NewTaskValues = {
+      status: 'backlog',
+      parentPath: thisProject.$path,
+    }
 
-    target.reset()
+    const file = await trackCreation({ path, name: task, values }, () =>
+      createFromTemplate(path, 'task', (content) => {
+        content.setFrontmatter('parent', `"${thisProject.$link.toString()}"`)
+        content.setFrontmatter('status', 'backlog')
+        return content
+      })
+    )
+
+    // On failure the input keeps the name, to fix it
+    if (file) target.reset()
   }
 
-  const subtasks = dc.useQuery<MarkdownPage>(`
+  const subtasks = dc.useQuery<MarkdownPage>(
+    `
     @file AND path("Kanban/Tasks") AND parent = [[${thisProject.$name}]]
-  `)
+  `,
+    TASK_QUERY_SETTINGS
+  )
+
+  const weekTag = getTaskWeekTagFromDate(getTodayDatetime())
+  const getPendingUpdate = usePendingUpdates()
+  const pendingNotes = usePendingNotes(TASKS_FOLDER, subtasks).filter(
+    (note) => getNewTaskValues(note).parentPath === thisProject.$path
+  )
+  const skeletons = getPendingTasksByMoment(pendingNotes, weekTag)
 
   const { past, present, future, nonWeek, carryOver, discarded } =
-    getTasksByMoment(subtasks, getTaskWeekTagFromDate(getTodayDatetime()))
+    getTasksByMoment(subtasks, weekTag)
 
   const inReview = past.filter((task) => task.value('status') === 'in-review')
 
@@ -156,11 +183,14 @@ export const ProjectManager = () => {
   return (
     <Card>
       <ProjectToolbar project={thisProject} />
-      {present.length > 0 && (
+      {present.length + skeletons.present.length > 0 && (
         <>
           <h3 className="uppercase p-0 m-0 text-sm tracking-wide font-semibold text-theme-accent">
-            This week tasks: ({present.length})
+            This week tasks: ({present.length + skeletons.present.length})
           </h3>
+          {skeletons.present.map((note) => (
+            <TaskRowSkeleton key={note.path} note={note} />
+          ))}
           {present.sort(taskSorter).map((subtask) => (
             <TaskRow key={subtask.$id} task={subtask} />
           ))}
@@ -178,34 +208,43 @@ export const ProjectManager = () => {
           Add
         </Button>
       </form>
-      {carryOver.length > 0 && (
+      {carryOver.length + skeletons.carryOver.length > 0 && (
         <>
           <h3 className="uppercase p-0 m-0 text-sm tracking-wide font-semibold text-theme-accent">
-            Carry over tasks: ({carryOver.length})
+            Carry over tasks: ({carryOver.length + skeletons.carryOver.length})
           </h3>
+          {skeletons.carryOver.map((note) => (
+            <TaskRowSkeleton key={note.path} note={note} />
+          ))}
           {carryOver.sort(taskSorter).map((subtask) => (
             <TaskRow key={subtask.$id} task={subtask} />
           ))}
         </>
       )}
 
-      {nonWeek.length > 0 && (
+      {nonWeek.length + skeletons.nonWeek.length > 0 && (
         <>
           <h3 className="uppercase p-0 m-0 text-sm tracking-wide font-semibold text-theme-accent">
-            Pending tasks: ({nonWeek.length})
+            Pending tasks: ({nonWeek.length + skeletons.nonWeek.length})
           </h3>
+          {skeletons.nonWeek.map((note) => (
+            <TaskRowSkeleton key={note.path} note={note} />
+          ))}
           {nonWeek.sort(taskSorter).map((subtask) => (
             <TaskRow key={subtask.$id} task={subtask} />
           ))}
         </>
       )}
 
-      {future.length > 0 && (
+      {future.length + skeletons.future.length > 0 && (
         <FoldableSection
           title="Future tasks"
-          count={future.length}
+          count={future.length + skeletons.future.length}
           projectPath={thisProject.$path}
         >
+          {skeletons.future.map((note) => (
+            <TaskRowSkeleton key={note.path} note={note} />
+          ))}
           {future.sort(taskSorter).map((subtask) => (
             <TaskRow key={subtask.$id} task={subtask} />
           ))}
@@ -223,6 +262,7 @@ export const ProjectManager = () => {
               <Button
                 iconRight="chevron-down"
                 size="sm"
+                isLoading={inReview.some(getPendingUpdate)}
                 onClick={handleMarkAllDone}
               >
                 Mark all done

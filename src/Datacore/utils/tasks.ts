@@ -1,7 +1,20 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
-import { getFrontmatterValue, setPageFrontmatterValue } from './markdown'
+import {
+  type FrontmatterChanges,
+  getFrontmatterValue,
+  setPageFrontmatterValues,
+} from './markdown'
+import { type PendingNote, type PendingValues, trackUpdate } from './pending'
 import { getDoneRecency, getTodayDatetime } from './time'
+
+export const TASKS_FOLDER = 'Kanban/Tasks'
+
+/**
+ * For the queries of task views. Datacore waits 500 ms by default to group the
+ * changes of the index, which is noticeable when the change is your own.
+ */
+export const TASK_QUERY_SETTINGS = { debounce: 100 }
 
 export const STATUSES = [
   'backlog',
@@ -224,14 +237,31 @@ export const unassignWeekTags = (tags: string[] | undefined): string[] => {
   return result
 }
 
-export const removeFromWeek = (task: MarkdownPage) => {
-  setPageFrontmatterValue(task, 'status', 'backlog')
-  setPageFrontmatterValue(task, 'done', undefined)
-  setPageFrontmatterValue(task, 'due', undefined)
-  setPageFrontmatterValue(task, 'tags', (current) =>
-    unassignWeekTags(current as string[] | undefined)
+/**
+ * Writes the changes of a task at once, showing them as pending until Datacore
+ * has indexed them.
+ */
+export const updateTask = (task: MarkdownPage, changes: FrontmatterChanges) => {
+  const values: PendingValues = {}
+  for (const [key, value] of Object.entries(changes)) {
+    values[key] =
+      typeof value === 'function'
+        ? value(getFrontmatterValue(task, key))
+        : value
+  }
+
+  return trackUpdate(task.$path, values, () =>
+    setPageFrontmatterValues(task, changes)
   )
 }
+
+export const removeFromWeek = (task: MarkdownPage) =>
+  updateTask(task, {
+    status: 'backlog',
+    done: undefined,
+    due: undefined,
+    tags: (current) => unassignWeekTags(current as string[] | undefined),
+  })
 
 export const retagToWeek = (
   tags: string[] | undefined,
@@ -243,58 +273,121 @@ export const retagToWeek = (
   return [...cleanTags, weekTag]
 }
 
-const carryIntoWeek = (task: MarkdownPage, weekTag: WeekTag) => {
+const assignToWeek = (weekTag: WeekTag): FrontmatterChanges => ({
+  due: getLastDayOfWeektag(weekTag),
+  tags: (current) => retagToWeek(current as string[] | undefined, weekTag),
+})
+
+/** Only for tasks left in an earlier week: the rest keep the one they have. */
+const carryIntoWeek = (
+  task: MarkdownPage,
+  weekTag: WeekTag
+): FrontmatterChanges => {
   const currentWeek = getWeekFromTags(task)
-  if (!currentWeek || currentWeek >= weekTag) return
+  if (!currentWeek || currentWeek >= weekTag) return {}
 
-  setPageFrontmatterValue(task, 'due', getLastDayOfWeektag(weekTag))
-  setPageFrontmatterValue(task, 'tags', (current) =>
-    retagToWeek(current as string[] | undefined, weekTag)
-  )
+  return assignToWeek(weekTag)
 }
 
-export const addToWeek = (task: MarkdownPage, weekTag: WeekTag) => {
-  setPageFrontmatterValue(task, 'status', 'this-week')
-  setPageFrontmatterValue(task, 'done', undefined)
-  setPageFrontmatterValue(task, 'due', getLastDayOfWeektag(weekTag))
-  setPageFrontmatterValue(task, 'tags', (current) =>
-    retagToWeek(current as string[] | undefined, weekTag)
-  )
-}
+export const addToWeek = (task: MarkdownPage, weekTag: WeekTag) =>
+  updateTask(task, {
+    status: 'this-week',
+    done: undefined,
+    ...assignToWeek(weekTag),
+  })
 
-export const moveToOngoing = (task: MarkdownPage, weekTag?: WeekTag) => {
-  setPageFrontmatterValue(task, 'status', 'ongoing')
-  setPageFrontmatterValue(task, 'done', undefined)
-  if (weekTag) carryIntoWeek(task, weekTag)
-}
+export const moveToOngoing = (task: MarkdownPage, weekTag?: WeekTag) =>
+  updateTask(task, {
+    status: 'ongoing',
+    done: undefined,
+    ...(weekTag ? carryIntoWeek(task, weekTag) : {}),
+  })
 
 // Keeps the done date a task already has (e.g. from in-review) and stamps
 // today only when it is missing.
-const stampDoneIfMissing = (task: MarkdownPage) =>
-  setPageFrontmatterValue<DateTime | string>(
-    task,
-    'done',
-    (current) => current ?? getTodayDatetime()
-  )
+const stampDoneIfMissing: FrontmatterChanges[string] = (current) =>
+  current ?? getTodayDatetime()
 
-export const moveToInReview = (task: MarkdownPage) => {
-  setPageFrontmatterValue(task, 'status', 'in-review')
-  stampDoneIfMissing(task)
-}
+export const moveToInReview = (task: MarkdownPage) =>
+  updateTask(task, { status: 'in-review', done: stampDoneIfMissing })
 
-export const moveToDone = (task: MarkdownPage) => {
-  setPageFrontmatterValue(task, 'status', 'done')
-  stampDoneIfMissing(task)
-}
+export const moveToDone = (task: MarkdownPage) =>
+  updateTask(task, { status: 'done', done: stampDoneIfMissing })
 
-export const moveToDiscarded = (task: MarkdownPage) => {
-  setPageFrontmatterValue(task, 'status', DISCARDED_STATUS)
-  setPageFrontmatterValue(task, 'done', getTodayDatetime())
-  setPageFrontmatterValue(task, 'due', undefined)
-  setPageFrontmatterValue(task, 'tags', (current) => {
-    return (current as string[])?.filter((tag) => !isWeekTag(tag)) ?? []
+export const moveToDiscarded = (task: MarkdownPage) =>
+  updateTask(task, {
+    status: DISCARDED_STATUS,
+    done: getTodayDatetime(),
+    due: undefined,
+    tags: (current) =>
+      ((current as string[]) ?? []).filter((tag) => !isWeekTag(tag)),
   })
+
+const isStatus = (value: unknown): value is (typeof STATUSES)[number] =>
+  STATUSES.includes(value as (typeof STATUSES)[number])
+
+/**
+ * The status a task being saved is moving to, or undefined when it should stay
+ * where it is: it is not changing, or it is about to leave the board. With a
+ * `weekTag` the board only has the tasks of that week.
+ */
+export const getPendingStatus = (
+  task: MarkdownPage,
+  pending: PendingValues | undefined,
+  weekTag?: WeekTag
+) => {
+  if (!pending || !isStatus(pending.status)) return undefined
+
+  if (weekTag) {
+    const tags = (
+      'tags' in pending
+        ? pending.tags
+        : getFrontmatterValue<string[]>(task, 'tags')
+    ) as string[] | undefined
+    if (!tags?.includes(weekTag)) return undefined
+  }
+
+  return pending.status
 }
+
+/** What is known about a task that is being created, kept as PendingNote. */
+export type NewTaskValues = {
+  status: (typeof STATUSES)[number]
+  weekTag?: WeekTag
+  parentPath?: string
+}
+
+export const getNewTaskValues = (note: PendingNote) =>
+  note.values as NewTaskValues
+
+/** Same groups as getTasksByMoment, for tasks that are being created. */
+export const getPendingTasksByMoment = (
+  notes: PendingNote[],
+  reference: WeekTag
+) => {
+  const groups = {
+    nonWeek: [] as PendingNote[],
+    carryOver: [] as PendingNote[],
+    present: [] as PendingNote[],
+    future: [] as PendingNote[],
+  }
+
+  for (const note of notes) {
+    const { weekTag } = getNewTaskValues(note)
+    if (!weekTag) groups.nonWeek.push(note)
+    else if (weekTag < reference) groups.carryOver.push(note)
+    else if (weekTag === reference) groups.present.push(note)
+    else groups.future.push(note)
+  }
+
+  return groups
+}
+
+const JUST_CREATED_MS = 15_000
+
+/** For the entrance of the tasks that take the place of a skeleton. */
+export const isJustCreated = (task: MarkdownPage) =>
+  Date.now() - task.$ctime.toMillis() < JUST_CREATED_MS
 
 const getDoneDate = (task: MarkdownPage): DateTime | undefined => {
   const done = getFrontmatterValue<DateTime | string>(task, 'done')

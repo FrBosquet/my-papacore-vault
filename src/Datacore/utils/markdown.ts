@@ -21,17 +21,43 @@ export const getFrontmatter = (
   return frontmatter?.[key]
 }
 
-/**
- * Set a frontmatter value in a page.
- *
- * @param page - Page to set the frontmatter value in
- * @param key - Key of the frontmatter
- * @param value - Value to set
- */
-export const setPageFrontmatterValue = async <T extends Literal>(
-  page: MarkdownPage,
+/** Values to write by property: undefined or empty removes the property. */
+export type FrontmatterChanges = Record<
+  string,
+  | Literal
+  | undefined
+  | ((currentValue: Literal | undefined) => Literal | undefined)
+>
+
+const writeValue = (
+  frontmatter: Record<string, unknown>,
   key: string,
-  value: T | undefined | ((currentValue: T | undefined) => T | undefined)
+  value: Literal | undefined
+) => {
+  if (!value && value !== 0 && value !== false) {
+    delete frontmatter[key]
+  } else if (
+    typeof value === 'object' &&
+    value !== null &&
+    'isLuxonDatetime' in value &&
+    value.isLuxonDatetime
+  ) {
+    frontmatter[key] = value.toISODate()
+  } else {
+    frontmatter[key] = value
+  }
+}
+
+/**
+ * Set several frontmatter values of a page in a single write, so Datacore
+ * only has to index the note once.
+ *
+ * @param page - Page to set the frontmatter values in
+ * @param changes - Values to set by key
+ */
+export const setPageFrontmatterValues = async (
+  page: MarkdownPage,
+  changes: FrontmatterChanges
 ) => {
   const file = dc.app.vault.getFileByPath(page.$file)
 
@@ -40,30 +66,31 @@ export const setPageFrontmatterValue = async <T extends Literal>(
   await dc.app.fileManager.processFrontMatter(
     file,
     (frontmatter: Record<string, unknown>) => {
-      const currentValue = frontmatter[key] as T | undefined
-
-      const newValue =
-        typeof value === 'function'
-          ? (value as (currentValue: T | undefined) => T | undefined)(
-              currentValue
-            )
-          : value
-
-      if (!newValue && newValue !== 0 && newValue !== false) {
-        delete frontmatter[key]
-      } else if (
-        typeof newValue === 'object' &&
-        newValue !== null &&
-        'isLuxonDatetime' in newValue &&
-        newValue.isLuxonDatetime
-      ) {
-        frontmatter[key] = newValue.toISODate()
-      } else {
-        frontmatter[key] = newValue
+      for (const [key, value] of Object.entries(changes)) {
+        writeValue(
+          frontmatter,
+          key,
+          typeof value === 'function'
+            ? value(frontmatter[key] as Literal | undefined)
+            : value
+        )
       }
     }
   )
 }
+
+/**
+ * Set a frontmatter value in a page.
+ *
+ * @param page - Page to set the frontmatter value in
+ * @param key - Key of the frontmatter
+ * @param value - Value to set
+ */
+export const setPageFrontmatterValue = <T extends Literal>(
+  page: MarkdownPage,
+  key: string,
+  value: T | undefined | ((currentValue: T | undefined) => T | undefined)
+) => setPageFrontmatterValues(page, { [key]: value } as FrontmatterChanges)
 
 /**
  * Get a frontmatter value from a page.

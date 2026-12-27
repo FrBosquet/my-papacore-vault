@@ -1,14 +1,17 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import { getLeaf } from '../../utils/files'
 import { getLS, setLS } from '../../utils/local-storage'
+import { trackCreation } from '../../utils/pending'
 import {
   getLastDayOfWeektag,
   getTaskWeekTagFromDate,
   isTaskComplexity,
   isTaskType,
   isWeekTag,
+  type NewTaskValues,
   TASK_COMPLEXITIES,
   TASK_TYPES,
+  TASKS_FOLDER,
 } from '../../utils/tasks'
 import { createNewTask } from '../../utils/templater'
 import { getTodayDatetime } from '../../utils/time'
@@ -94,37 +97,53 @@ export const AddTaskModal = () => {
       `@page AND $path = "${pathForQuery}"`
     )?.[0]
 
-    const file = await createNewTask(title)
-
-    if (file) {
-      await dc.app.fileManager.processFrontMatter(file, (frontmatter) => {
-        if (type) frontmatter.type = type
-        if (isTaskComplexity(complexity)) frontmatter.complexity = complexity
-
-        if (projectPage) {
-          frontmatter.parent = projectPage.$link.markdown()
-          frontmatter.tags = projectPage.value('tags') as string[]
-
-          if (weekTag) {
-            if (frontmatter.tags) {
-              frontmatter.tags = [...(frontmatter.tags as string[]), weekTag]
-            } else {
-              frontmatter.tags = [weekTag]
-            }
-
-            frontmatter.status = 'this-week'
-            frontmatter.due = getLastDayOfWeektag(weekTag)
-          }
-        }
-      })
-
-      if (shouldOpen) {
-        getLeaf('tab').openFile(file)
-      }
+    // Same condition as below: the week is only set along with a project
+    const taskWeek = projectPage ? weekTag : undefined
+    const values: NewTaskValues = {
+      status: taskWeek ? 'this-week' : 'backlog',
+      weekTag: taskWeek,
+      parentPath: projectPage?.$path,
     }
 
-    form.reset()
+    // The lists show a skeleton of the task meanwhile
     close()
+
+    const file = await trackCreation(
+      { path: `${TASKS_FOLDER}/${title}.md`, name: title, values },
+      async () => {
+        const created = await createNewTask(title)
+        if (!created) return undefined
+
+        await dc.app.fileManager.processFrontMatter(created, (frontmatter) => {
+          if (type) frontmatter.type = type
+          if (isTaskComplexity(complexity)) frontmatter.complexity = complexity
+
+          if (projectPage) {
+            frontmatter.parent = projectPage.$link.markdown()
+            frontmatter.tags = projectPage.value('tags') as string[]
+
+            if (weekTag) {
+              if (frontmatter.tags) {
+                frontmatter.tags = [...(frontmatter.tags as string[]), weekTag]
+              } else {
+                frontmatter.tags = [weekTag]
+              }
+
+              frontmatter.status = 'this-week'
+              frontmatter.due = getLastDayOfWeektag(weekTag)
+            }
+          }
+        })
+
+        return created
+      }
+    )
+
+    // On failure the form keeps what was typed, to try again
+    if (!file) return
+
+    form.reset()
+    if (shouldOpen) getLeaf('tab').openFile(file)
   }
 
   return (

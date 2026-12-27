@@ -1,7 +1,11 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
+import { usePendingNotes, usePendingUpdates } from '../../hooks/pending'
 import { getFrontmatterValue } from '../../utils/markdown'
+import type { PendingNote } from '../../utils/pending'
 import {
   addToWeek,
+  getNewTaskValues,
+  getPendingStatus,
   getTaskWeekTagFromDate,
   isDiscarded,
   moveToDone,
@@ -9,20 +13,22 @@ import {
   moveToOngoing,
   removeFromWeek,
   type STATUSES,
+  TASKS_FOLDER,
   taskSorter,
 } from '../../utils/tasks'
 import { getTodayDatetime } from '../../utils/time'
 import { Card } from '../shared/card'
 import { KanbanColumn, type KanbanColumnKey } from './kanban-column'
 
-const KANBAN_COLUMNS: Array<{ key: (typeof STATUSES)[number]; label: string }> =
-  [
-    { key: 'backlog', label: 'Backlog' },
-    { key: 'this-week', label: 'This Week' },
-    { key: 'ongoing', label: 'Ongoing' },
-    { key: 'in-review', label: 'In Review' },
-    { key: 'done', label: 'Done' },
-  ]
+type Status = (typeof STATUSES)[number]
+
+const KANBAN_COLUMNS: Array<{ key: Status; label: string }> = [
+  { key: 'backlog', label: 'Backlog' },
+  { key: 'this-week', label: 'This Week' },
+  { key: 'ongoing', label: 'Ongoing' },
+  { key: 'in-review', label: 'In Review' },
+  { key: 'done', label: 'Done' },
+]
 
 export const KanbanBoard = ({
   tasks,
@@ -36,6 +42,11 @@ export const KanbanBoard = ({
   const [draggingTaskId, setDraggingTaskId] = dc.useState<string | null>(null)
   const [dragOverColumn, setDragOverColumn] = dc.useState<string | null>(null)
   const showCarryOvers = carryOvers !== undefined
+  // With carryovers, `tasks` are only those of this week
+  const boardWeek = showCarryOvers ? weekTag : undefined
+
+  const getPendingUpdate = usePendingUpdates()
+  const pendingNotes = usePendingNotes(TASKS_FOLDER, tasks)
 
   const columns = dc.useMemo(() => {
     const statusColumns = showCarryOvers
@@ -47,31 +58,51 @@ export const KanbanBoard = ({
     return [{ key: 'carryover' as const, label: 'Carryover' }, ...statusColumns]
   }, [carryOvers, showCarryOvers])
 
-  const tasksByStatus = dc.useMemo(() => {
-    const byStatus = {
-      backlog: [] as MarkdownPage[],
-      'this-week': [] as MarkdownPage[],
-      ongoing: [] as MarkdownPage[],
-      'in-review': [] as MarkdownPage[],
-      done: [] as MarkdownPage[],
-    }
+  // Tasks being saved are already placed in the column they are moving to
+  const tasksByStatus: Record<Status, MarkdownPage[]> = {
+    backlog: [],
+    'this-week': [],
+    ongoing: [],
+    'in-review': [],
+    done: [],
+  }
+  const skeletonsByStatus: Record<Status, PendingNote[]> = {
+    backlog: [],
+    'this-week': [],
+    ongoing: [],
+    'in-review': [],
+    done: [],
+  }
 
-    tasks.forEach((task) => {
-      if (isDiscarded(task)) return
-      const status = getFrontmatterValue<(typeof STATUSES)[number]>(
-        task,
-        'status'
-      )
-      const key = status && status in byStatus ? status : 'backlog'
-      byStatus[key].push(task)
-    })
+  for (const task of tasks) {
+    if (isDiscarded(task)) continue
+    const status =
+      getPendingStatus(task, getPendingUpdate(task), boardWeek) ??
+      getFrontmatterValue<Status>(task, 'status')
+    const key = status && status in tasksByStatus ? status : 'backlog'
+    tasksByStatus[key].push(task)
+  }
 
-    for (const key of Object.keys(byStatus) as Array<keyof typeof byStatus>) {
-      byStatus[key].sort(taskSorter)
-    }
+  // Both lists can have the same task for a moment, while they update
+  const taskIds = new Set(tasks.map((task) => task.$id))
+  const carryOverTasks: MarkdownPage[] = []
 
-    return byStatus
-  }, [tasks])
+  for (const task of carryOvers ?? []) {
+    if (taskIds.has(task.$id)) continue
+    const status = getPendingStatus(task, getPendingUpdate(task), weekTag)
+    if (status) tasksByStatus[status].push(task)
+    else carryOverTasks.push(task)
+  }
+
+  for (const group of [...Object.values(tasksByStatus), carryOverTasks]) {
+    group.sort(taskSorter)
+  }
+
+  for (const note of pendingNotes) {
+    const { status, weekTag: noteWeek } = getNewTaskValues(note)
+    if (boardWeek && noteWeek !== boardWeek) continue
+    skeletonsByStatus[status].push(note)
+  }
 
   const handleDragStart = (event: DragEvent, task: MarkdownPage) => {
     event.dataTransfer?.setData('text/plain', task.$id)
@@ -147,8 +178,11 @@ export const KanbanBoard = ({
             status={column.key}
             tasks={
               column.key === 'carryover'
-                ? [...(carryOvers ?? [])].sort(taskSorter)
+                ? carryOverTasks
                 : tasksByStatus[column.key]
+            }
+            skeletons={
+              column.key === 'carryover' ? [] : skeletonsByStatus[column.key]
             }
             isDragOver={dragOverColumn === column.key}
             onDragOver={handleColumnDragOver}

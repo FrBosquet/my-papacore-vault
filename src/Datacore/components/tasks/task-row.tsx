@@ -1,11 +1,9 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
 import type { ComponentChildren } from 'preact'
+import { usePendingUpdate } from '../../hooks/pending'
 import { classMerge } from '../../utils/classMerge'
-import {
-  getFrontmatterValue,
-  setPageFrontmatterValue,
-} from '../../utils/markdown'
+import { getFrontmatterValue } from '../../utils/markdown'
 import {
   addToWeek,
   getDateFromWeekTag,
@@ -14,12 +12,14 @@ import {
   getWeekFromTags,
   isCarryoverTag,
   isDiscarded,
+  isJustCreated,
   moveToDiscarded,
   moveToDone,
   moveToInReview,
   moveToOngoing,
   removeFromWeek,
   STATUSES,
+  updateTask,
   type WeekTag,
 } from '../../utils/tasks'
 import { getContextualUpdateLabel, getTodayDatetime } from '../../utils/time'
@@ -28,6 +28,7 @@ import { Button } from '../shared/button'
 import { ContextMenu, type ContextOption } from '../shared/context-menu'
 import { Dialog, useDialog } from '../shared/dialog'
 import { Link } from '../shared/link'
+import { LoadingIcon } from '../shared/loading-icon'
 import { ClaudeTaskDialog, useClaudeTask } from './claude-task-dialog'
 import { ongoingTaskClassName } from './ongoing-task'
 import {
@@ -52,6 +53,9 @@ export const WeekBadge = ({
   openAnnotateDialog: () => void
   openClaude: () => void
 }) => {
+  const pending = usePendingUpdate(task)
+  // Every action of this menu changes the week, unlike the timeline
+  const isSaving = pending !== undefined && 'tags' in pending
   const currentWeekTag = getWeekFromTags(task)
 
   const hasWeek = !!currentWeekTag
@@ -73,8 +77,13 @@ export const WeekBadge = ({
           getWeekColorClass(week)
         )}
         options={options}
+        disabled={pending !== undefined}
       >
-        W{week.toString().padStart(2, '0')}
+        {isSaving ? (
+          <LoadingIcon icon="calendar" isLoading className="size-4" />
+        ) : (
+          `W${week.toString().padStart(2, '0')}`
+        )}
       </ContextMenu>
     )
   }
@@ -119,8 +128,9 @@ export const WeekBadge = ({
     <ContextMenu
       className="font-bold text-xs flex size-8 shrink-0 items-center justify-center p-1 bg-primary-900 text-primary-300"
       options={options}
+      disabled={pending !== undefined}
     >
-      <dc.Icon icon="plus" />
+      <LoadingIcon icon="plus" isLoading={isSaving} />
     </ContextMenu>
   )
 }
@@ -210,6 +220,7 @@ export const TaskTimeline = ({
   large?: boolean
 }) => {
   const dotSize = large ? 'size-5' : 'size-4'
+  const pending = usePendingUpdate(task)
 
   const status = getFrontmatterValue<(typeof STATUSES)[number]>(task, 'status')
 
@@ -220,19 +231,17 @@ export const TaskTimeline = ({
       'data-action'
     )
 
-    if (!action) return
+    if (!action || pending) return
     if (action === 'backlog') {
       removeFromWeek(task)
     }
 
     if (action === 'this-week' && status !== 'this-week') {
-      setPageFrontmatterValue(task, 'done', undefined)
-      setPageFrontmatterValue(task, 'status', 'this-week')
+      updateTask(task, { status: 'this-week', done: undefined })
     }
 
     if (action === 'ongoing' && status !== 'ongoing') {
-      setPageFrontmatterValue(task, 'done', undefined)
-      setPageFrontmatterValue(task, 'status', 'ongoing')
+      updateTask(task, { status: 'ongoing', done: undefined })
     }
 
     if (action === 'in-review') {
@@ -251,6 +260,21 @@ export const TaskTimeline = ({
     'var(--color-green-300)',
     'var(--color-green-500)',
   ][progress]
+
+  // Changes of week are shown in the control that made them, not here
+  const savingStatus =
+    pending && !('tags' in pending) ? pending.status : undefined
+  const renderSpinner = (dot: number) => (
+    <LoadingIcon
+      icon="loader"
+      isLoading
+      className={classMerge(
+        'absolute inset-0 m-auto size-3',
+        // Dots not reached yet are dark
+        dot > progress ? 'text-primary-50' : 'text-primary-950'
+      )}
+    />
+  )
 
   const progressWidth = Math.min(2, progress) / 2
 
@@ -271,7 +295,9 @@ export const TaskTimeline = ({
           dotSize
         )}
         tooltip="Move to backlog"
-      />
+      >
+        {savingStatus === 'this-week' && renderSpinner(0)}
+      </Button>
       <Button
         onClick={handleAction}
         dataAttributes={{ 'data-action': 'ongoing' }}
@@ -281,7 +307,9 @@ export const TaskTimeline = ({
           progress < 1 && 'bg-primary-600'
         )}
         tooltip="Move to in progress"
-      />
+      >
+        {savingStatus === 'ongoing' && renderSpinner(1)}
+      </Button>
       <Button
         onClick={handleAction}
         dataAttributes={{ 'data-action': 'in-review' }}
@@ -291,7 +319,10 @@ export const TaskTimeline = ({
           progress < 2 && 'bg-primary-600'
         )}
         tooltip={status === 'in-review' ? 'Mark done' : 'In review'}
-      />
+      >
+        {(savingStatus === 'in-review' || savingStatus === 'done') &&
+          renderSpinner(2)}
+      </Button>
       <div
         className="absolute inset-0 bg-(--bg-color) mx-2 h-1 top-1/2 -translate-y-1/2 scale-x-(--progress-width) origin-left transition-transform duration-300"
         style={{ '--progress-width': progressWidth }}
@@ -376,6 +407,7 @@ export const TaskRow = ({
 }) => {
   const { ref: dialogRef, open: openAnnotateDialog, close } = useDialog()
   const claude = useClaudeTask(task)
+  const pending = usePendingUpdate(task)
 
   const due = getFrontmatterValue<DateTime>(task, 'due')
   const done = getFrontmatterValue<DateTime>(task, 'done')
@@ -400,7 +432,8 @@ export const TaskRow = ({
       path={task.$path}
       className={classMerge(
         'flex-col items-stretch gap-1 px-2 py-1.5',
-        isOngoing ? ongoingTaskClassName : 'bg-primary-950'
+        isOngoing ? ongoingTaskClassName : 'bg-primary-950',
+        isJustCreated(task) && 'animate-fade-in motion-reduce:animate-none'
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
@@ -449,16 +482,20 @@ export const TaskRow = ({
         <TaskTimeline task={task} />
         {showCarryButton && (
           <Button
-            icon="calendar-arrow-up"
             size="icon-xs"
             className="shrink-0"
             tooltip="Añadir a esta semana"
             onClick={(e) => {
               e.preventDefault()
               e.stopPropagation()
-              handleUpdateTask('this-week')
+              if (!pending) handleUpdateTask('this-week')
             }}
-          />
+          >
+            <LoadingIcon
+              icon="calendar-arrow-up"
+              isLoading={pending !== undefined && 'tags' in pending}
+            />
+          </Button>
         )}
       </div>
       <Dialog dialogRef={dialogRef} hideTrigger>

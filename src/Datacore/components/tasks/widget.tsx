@@ -1,10 +1,14 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
+import { usePendingNotes } from '../../hooks/pending'
 import { useLocalState } from '../../utils/local-storage'
 import {
   getPathFromTag,
+  getPendingTasksByMoment,
   getTasksByMoment,
   getTaskWeekTagFromDate,
   getWeekTagWithOffset,
+  TASK_QUERY_SETTINGS,
+  TASKS_FOLDER,
   taskSorter,
 } from '../../utils/tasks'
 import { getTodayDatetime } from '../../utils/time'
@@ -17,6 +21,7 @@ import { AddTaskModal } from './add-modal'
 import { KanbanBoard } from './kanban-board'
 import { openWeekNote } from './task-context-options'
 import { TaskRow } from './task-row'
+import { TaskRowSkeleton } from './task-skeleton'
 
 export const TasksWidget = () => {
   const today = getTodayDatetime()
@@ -26,18 +31,29 @@ export const TasksWidget = () => {
     false
   )
 
-  const tasks = dc.useQuery<MarkdownPage>(`
+  const tasks = dc.useQuery<MarkdownPage>(
+    `
     @page
     AND path("Kanban/Tasks")
     AND #${weekTag}
-  `)
+  `,
+    TASK_QUERY_SETTINGS
+  )
 
-  const tasksNotInThisWeek = dc.useQuery<MarkdownPage>(`
+  const tasksNotInThisWeek = dc.useQuery<MarkdownPage>(
+    `
     @page
     AND path("Kanban/Tasks")
     AND !["backlog", "in-review", "done", "discarded"].contains(status)
     AND !#${weekTag}
-  `)
+  `,
+    TASK_QUERY_SETTINGS
+  )
+
+  const skeletons = getPendingTasksByMoment(
+    usePendingNotes(TASKS_FOLDER, tasks),
+    weekTag
+  ).present
 
   const carryOver = getTasksByMoment(tasksNotInThisWeek, weekTag).carryOver
   const carryOverCount = carryOver.length
@@ -98,6 +114,9 @@ export const TasksWidget = () => {
         <KanbanBoard tasks={tasks} carryOvers={carryOver} />
       ) : (
         <Scroller className="max-h-100" wrapperClassName="gap-2">
+          {skeletons.map((note) => (
+            <TaskRowSkeleton key={note.path} note={note} />
+          ))}
           {tasks.sort(taskSorter).map((task) => (
             <TaskRow key={task.$id} task={task} />
           ))}

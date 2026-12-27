@@ -1,5 +1,6 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
+import { usePendingUpdate } from '../../hooks/pending'
 import { classMerge } from '../../utils/classMerge'
 import { getFrontmatterValue } from '../../utils/markdown'
 import { isPhone } from '../../utils/platform'
@@ -14,6 +15,7 @@ import { getTodayDatetime } from '../../utils/time'
 import { LogAnnotationForm } from '../logs/log-annotation-form'
 import { ContextMenu } from '../shared/context-menu'
 import { Dialog, useDialog } from '../shared/dialog'
+import { LoadingIcon } from '../shared/loading-icon'
 import { Toolbar } from '../shared/toolbar'
 import { getToolbarPillClassName } from '../shared/toolbar-pill'
 import { ModalHeader } from '../shared/typography'
@@ -103,9 +105,11 @@ const AttemptedWeeks = ({ carriedFrom }: { carriedFrom: WeekTag[] }) => (
 /** Green tick for tasks done this week; clicking it sends them back to review. */
 const DoneCheck = ({
   done,
+  isSaving,
   onReopen,
 }: {
   done?: DateTime
+  isSaving: boolean
   onReopen: () => void
 }) => (
   <button
@@ -118,9 +122,10 @@ const DoneCheck = ({
       'appearance-none border-none shadow-none m-0 p-0 size-6 cursor-pointer flex items-center justify-center rounded-full bg-green-900 text-green-300 transition-colors hover:bg-green-800',
       isPhone() && 'size-8'
     )}
+    disabled={isSaving}
     onClick={onReopen}
   >
-    <dc.Icon icon="check" className="size-4" />
+    <LoadingIcon icon="check" isLoading={isSaving} className="size-4" />
   </button>
 )
 
@@ -134,6 +139,9 @@ export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
   const claude = useClaudeTask(task)
   const project = useTaskProject(task)
   const { update, targetWeekTag } = useTaskUpdater(task)
+  const pending = usePendingUpdate(task)
+  // The menu is the only control here that changes the week
+  const isMenuSaving = pending !== undefined && 'tags' in pending
 
   const phone = isPhone()
   const weekTag = getWeekFromTags(task)
@@ -163,7 +171,11 @@ export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
           // Only this week's tasks: reopening keeps the week tag, so an older
           // task would sit in review in a past week.
           isCurrentWeek && (
-            <DoneCheck done={done} onReopen={() => update('in-review')} />
+            <DoneCheck
+              done={done}
+              isSaving={pending !== undefined && 'status' in pending}
+              onReopen={() => update('in-review')}
+            />
           )
         ) : (
           <TaskTimeline task={task} large={phone} />
@@ -206,9 +218,11 @@ export const TaskToolbar = ({ task }: { task: MarkdownPage }) => {
             phone && 'size-8 -mr-1.5'
           )}
           options={options}
+          disabled={isMenuSaving}
         >
-          <dc.Icon
+          <LoadingIcon
             icon="ellipsis-vertical"
+            isLoading={isMenuSaving}
             className={phone ? 'size-5' : 'size-4'}
           />
         </ContextMenu>

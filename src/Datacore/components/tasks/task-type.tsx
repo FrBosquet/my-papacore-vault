@@ -1,7 +1,7 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import type { IconName } from 'papacore'
+import { usePendingUpdate } from '../../hooks/pending'
 import { classMerge } from '../../utils/classMerge'
-import { setPageFrontmatterValue } from '../../utils/markdown'
 import { isPhone } from '../../utils/platform'
 import {
   getTaskComplexity,
@@ -10,8 +10,10 @@ import {
   TASK_TYPES,
   type TaskComplexity,
   type TaskType,
+  updateTask,
 } from '../../utils/tasks'
 import { ContextMenu, type ContextOption } from '../shared/context-menu'
+import { LoadingIcon } from '../shared/loading-icon'
 import {
   getToolbarIconClassName,
   getToolbarTriggerClassName,
@@ -100,20 +102,24 @@ export const TaskTypeBadge = ({
 
 /** Dropdown that sets the task `type`. Shows only the icon on phones. */
 export const TaskTypeSelect = ({ task }: { task: MarkdownPage }) => {
-  const type = getTaskType(task)
+  const pending = usePendingUpdate(task)
+  const isSaving = pending !== undefined && 'type' in pending
+  const type = isSaving
+    ? (pending.type as TaskType | undefined)
+    : getTaskType(task)
   const meta = type ? TASK_TYPE_META[type] : undefined
 
   const options: ContextOption[] = [
     ...TASK_TYPES.map((value) => ({
       icon: TASK_TYPE_META[value].icon,
       label: TASK_TYPE_META[value].label,
-      action: () => setPageFrontmatterValue(task, 'type', value),
+      action: () => updateTask(task, { type: value }),
     })),
     { type: 'divider' },
     {
       icon: 'circle-dashed',
       label: 'Sin tipo',
-      action: () => setPageFrontmatterValue(task, 'type', undefined),
+      action: () => updateTask(task, { type: undefined }),
     },
   ]
 
@@ -125,9 +131,11 @@ export const TaskTypeSelect = ({ task }: { task: MarkdownPage }) => {
         meta?.className ?? 'bg-primary-900 text-primary-300'
       )}
       options={options as [ContextOption, ...ContextOption[]]}
+      disabled={isSaving}
     >
-      <dc.Icon
+      <LoadingIcon
         icon={meta?.icon ?? 'circle-dashed'}
+        isLoading={isSaving}
         className={getToolbarIconClassName()}
       />
       <span className={isPhone() ? 'sr-only' : undefined}>
@@ -139,21 +147,25 @@ export const TaskTypeSelect = ({ task }: { task: MarkdownPage }) => {
 
 /** Dropdown that sets the task `complexity`, in hours. */
 export const TaskComplexitySelect = ({ task }: { task: MarkdownPage }) => {
-  const complexity = getTaskComplexity(task)
+  const pending = usePendingUpdate(task)
+  const isSaving = pending !== undefined && 'complexity' in pending
+  const complexity = isSaving
+    ? (pending.complexity as TaskComplexity | undefined)
+    : getTaskComplexity(task)
 
   const options: ContextOption[] = [
     ...TASK_COMPLEXITIES.map(
       (value): ContextOption => ({
         icon: 'hourglass',
         label: formatComplexity(value),
-        action: () => setPageFrontmatterValue(task, 'complexity', value),
+        action: () => updateTask(task, { complexity: value }),
       })
     ),
     { type: 'divider' },
     {
       icon: 'circle-dashed',
       label: 'Sin complexity',
-      action: () => setPageFrontmatterValue(task, 'complexity', undefined),
+      action: () => updateTask(task, { complexity: undefined }),
     },
   ]
 
@@ -167,8 +179,13 @@ export const TaskComplexitySelect = ({ task }: { task: MarkdownPage }) => {
           : 'bg-primary-900 text-primary-300'
       )}
       options={options as [ContextOption, ...ContextOption[]]}
+      disabled={isSaving}
     >
-      <dc.Icon icon="hourglass" className={getToolbarIconClassName()} />
+      <LoadingIcon
+        icon="hourglass"
+        isLoading={isSaving}
+        className={getToolbarIconClassName()}
+      />
       {complexity != null ? formatComplexity(complexity) : 'Horas'}
     </ContextMenu>
   )

@@ -1,12 +1,16 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import { DateTime } from 'luxon'
+import type { PendingNote } from './pending'
 import {
+  addToWeek,
   getDateFromWeekTag,
   getDateFromYearAndWeek,
   getFileNameFromTag,
   getLastDayOfWeektag,
   getLastWeekTags,
   getPathFromTag,
+  getPendingStatus,
+  getPendingTasksByMoment,
   getTagFromFileName,
   getTaskComplexity,
   getTasksByMoment,
@@ -16,6 +20,8 @@ import {
   groupTasksByDoneRecency,
   isCarryoverTag,
   isWeekTag,
+  moveToInReview,
+  moveToOngoing,
   retagToWeek,
   summarizeComplexity,
   summarizeWeeks,
@@ -339,5 +345,101 @@ describe('tasks utils', () => {
       ])
       expect(unassignWeekTags(undefined)).toEqual([])
     })
+  })
+})
+
+describe('task writes', () => {
+  // Writes leave a timer to stop waiting for the index
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => jest.useRealTimers())
+
+  const makeTask = (frontmatter: Record<string, unknown>) =>
+    ({
+      $path: 'Kanban/Tasks/A.md',
+      $file: 'Kanban/Tasks/A.md',
+      $mtime: DateTime.fromMillis(0),
+      $frontmatter: Object.fromEntries(
+        Object.entries(frontmatter).map(([key, value]) => [key, { value }])
+      ),
+    }) as unknown as MarkdownPage
+
+  // Runs `action` on a note with `frontmatter`; returns what is left in it
+  const write = async (
+    frontmatter: Record<string, unknown>,
+    action: (task: MarkdownPage) => Promise<void>
+  ) => {
+    const saved = { ...frontmatter }
+    const processFrontMatter = jest.fn(
+      async (_file: unknown, change: (values: typeof saved) => void) =>
+        change(saved)
+    )
+    Object.assign(dc.app, { fileManager: { processFrontMatter } })
+    dc.app.vault.getFileByPath = (() => ({ stat: { mtime: 0 } })) as never
+
+    await action(makeTask(frontmatter))
+    return { saved, writes: processFrontMatter.mock.calls.length }
+  }
+
+  it('should add a task to a week in a single write', async () => {
+    const { saved, writes } = await write(
+      { status: 'in-review', done: '2026-12-20', tags: ['dev', '2026-W51'] },
+      (task) => addToWeek(task, '2026-W52')
+    )
+
+    expect(writes).toBe(1)
+    expect(saved).toEqual({
+      status: 'this-week',
+      due: getLastDayOfWeektag('2026-W52'),
+      tags: ['dev', 'carryover-2026-W51', '2026-W52'],
+    })
+  })
+
+  it('should only carry ongoing tasks from an earlier week', async () => {
+    const old = await write({ tags: ['2026-W51'] }, (task) =>
+      moveToOngoing(task, '2026-W52')
+    )
+    expect(old.saved.tags).toEqual(['carryover-2026-W51', '2026-W52'])
+
+    const current = await write({ tags: ['2026-W52'] }, (task) =>
+      moveToOngoing(task, '2026-W52')
+    )
+    expect(current.saved).toEqual({ status: 'ongoing', tags: ['2026-W52'] })
+  })
+
+  it('should keep the done date a task already has', async () => {
+    const { saved } = await write({ done: '2026-12-20' }, moveToInReview)
+    expect(saved).toEqual({ status: 'in-review', done: '2026-12-20' })
+  })
+
+  it('should place a task being saved in its next column', () => {
+    const task = makeTask({ status: 'this-week', tags: ['2026-W52'] })
+
+    expect(getPendingStatus(task, undefined)).toBeUndefined()
+    expect(getPendingStatus(task, { type: 'bug' })).toBeUndefined()
+    expect(getPendingStatus(task, { status: 'discarded' })).toBeUndefined()
+    expect(getPendingStatus(task, { status: 'ongoing' }, '2026-W52')).toBe(
+      'ongoing'
+    )
+  })
+
+  it('should leave a task in place when it is moving out of the week', () => {
+    const task = makeTask({ status: 'ongoing', tags: ['2026-W52'] })
+    const pending = { status: 'this-week', tags: ['2026-W53'] }
+
+    expect(getPendingStatus(task, pending, '2026-W52')).toBeUndefined()
+    expect(getPendingStatus(task, pending)).toBe('this-week')
+  })
+
+  it('should group the tasks being created by week', () => {
+    const note = (weekTag?: string) =>
+      ({ values: { status: 'this-week', weekTag } }) as unknown as PendingNote
+
+    const groups = getPendingTasksByMoment(
+      [note(), note('2026-W51'), note('2026-W52'), note('2027-W01')],
+      '2026-W52'
+    )
+    expect(Object.values(groups).map((group) => group.length)).toEqual([
+      1, 1, 1, 1,
+    ])
   })
 })
