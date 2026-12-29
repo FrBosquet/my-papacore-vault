@@ -1,75 +1,60 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
-import { setPageFrontmatterValue } from '../../utils/markdown'
-import { getTodayDatetime } from '../../utils/time'
-import { Button } from '../shared/button'
+import { usePendingNotes } from '../../hooks/pending'
+import { getFrontmatterValue } from '../../utils/markdown'
+import { LIVE_QUERY_SETTINGS } from '../../utils/pending'
+import { getAddedDate, READ_LATER_FOLDER } from '../../utils/read-later'
 import { Card } from '../shared/card'
 import { Link } from '../shared/link'
+import { Scroller } from '../shared/scroller'
 import { AddReadLaterModal } from './add-modal'
+import { ArticleRow, ArticleRowSkeleton } from './article-row'
+
+const VISIBLE_ROWS = 5
 
 export const ReadLaterWidget = () => {
-  const [pointer, setPointer] = dc.useState(0)
-  const pending = dc
-    .useQuery<MarkdownPage>(`
-  @page
-  AND path("Readlist")
-  AND !read
-`)
-    .sort((a, b) => a.$ctime.toMillis() - b.$ctime.toMillis())
-
-  const target = pending[pointer]
-
-  const handleNext = () => {
-    setPointer((p) => (p + 1) % pending.length)
-  }
-
-  const handleMarkAsDone = () => {
-    setPageFrontmatterValue(target, 'read', getTodayDatetime())
-
-    if (pointer === pending.length - 1) {
-      setPointer((pointer) => pointer - 1)
-    }
-  }
+  const articles = dc
+    .useQuery<MarkdownPage>(
+      `@page AND path("${READ_LATER_FOLDER}") AND !read`,
+      LIVE_QUERY_SETTINGS
+    )
+    .sort((a, b) => getAddedDate(a).toMillis() - getAddedDate(b).toMillis())
+  // Datacore indexes a new note before its url is written: it stays as a
+  // skeleton until then, or clicking its title would not open the article
+  const skeletons = usePendingNotes(
+    READ_LATER_FOLDER,
+    articles.filter((article) => getFrontmatterValue(article, 'url'))
+  )
+  const creating = new Set(skeletons.map((note) => note.path))
+  const rows = articles.filter((article) => !creating.has(article.$path))
+  const total = rows.length + skeletons.length
 
   return (
     <Card>
       <header className="flex justify-between items-center">
         <Link path="Readlist/1. Pending.base" icon="book-open">
-          Read Later ({pending.length} pending)
+          Lista de lectura ({total})
         </Link>
         <AddReadLaterModal />
       </header>
-      {target ? (
-        <section className="flex items-center gap-2">
-          <Button
-            icon="step-forward"
-            size="icon-xs"
-            onClick={handleNext}
-            tooltip="Next pending article"
-          />
-          ({pointer + 1}/{pending.length})
-          <Link
-            className="flex-1"
-            href={target.value('url')?.toString() ?? ''}
-            variant="plain"
-            icon="square-arrow-out-up-right"
-            tooltip={target.value('why')?.toString() ?? ''}
-          >
-            {target.$name}
-          </Link>
-          <Link
-            variant="plain"
-            path={target.$path}
-            icon="info"
-            tooltip={target.value('why')?.toString() ?? ''}
-          />
-          <Button
-            icon="check"
-            size="icon-xs"
-            onClick={handleMarkAsDone}
-            tooltip="Mark as done"
-          />
-        </section>
-      ) : null}
+      {total > 0 ? (
+        <Scroller
+          // It only measures itself on mount, to know if it has to fade
+          key={String(total > VISIBLE_ROWS)}
+          // Five rows of h-8
+          className="max-h-40"
+        >
+          {skeletons.map((note) => (
+            <ArticleRowSkeleton key={note.path} note={note} />
+          ))}
+          {rows.map((article) => (
+            <ArticleRow key={article.$id} article={article} />
+          ))}
+        </Scroller>
+      ) : (
+        <p className="m-0 text-sm text-primary-400">
+          No tienes nada pendiente de leer.
+        </p>
+      )}
     </Card>
   )
 }
