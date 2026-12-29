@@ -1,4 +1,8 @@
-import type { Literal, MarkdownPage } from '@blacksmithgu/datacore'
+import type {
+  Literal,
+  MarkdownListItem,
+  MarkdownPage,
+} from '@blacksmithgu/datacore'
 import type { TFile } from 'obsidian'
 import { getFile } from './files'
 import {
@@ -31,6 +35,16 @@ export type PendingNote = {
   isCreated: boolean
 }
 
+export type PendingLog = {
+  /** Note the log is about */
+  path: string
+  /** Daily note the log is written in */
+  file: string
+  text: string
+  /** Line of the log in the daily note; missing while writing */
+  line?: number
+}
+
 /**
  * For the queries of views that also write. Datacore waits 500 ms by default to
  * group the changes of the index, which is noticeable when the change is your
@@ -43,6 +57,7 @@ type Listener = (path: string) => void
 type Store = {
   updates: PendingUpdate[]
   notes: PendingNote[]
+  logs: PendingLog[]
   listeners: Set<Listener>
 }
 
@@ -59,8 +74,11 @@ const getStore = (): Store => {
   root.papacorePendingWrites ??= {
     updates: [],
     notes: [],
+    logs: [],
     listeners: new Set(),
   }
+  // The store outlives Datacore's reloads, so it can be from before the logs
+  root.papacorePendingWrites.logs ??= []
   return root.papacorePendingWrites
 }
 
@@ -239,3 +257,53 @@ export const forgetIndexedNotes = (pages: MarkdownPage[]) => {
     if (paths.has(note.path)) removeNote(note)
   }
 }
+
+const removeLog = (log: PendingLog) => {
+  const store = getStore()
+  if (!store.logs.includes(log)) return
+  store.logs = store.logs.filter((candidate) => candidate !== log)
+  emit(log.path)
+}
+
+/**
+ * Runs `write` keeping the log as pending until the index has the line that it
+ * returns. A failure is reported in a notice and returns false.
+ */
+export const trackLog = async (
+  { path, file, text }: Pick<PendingLog, 'path' | 'file' | 'text'>,
+  write: () => Promise<number | undefined>
+): Promise<boolean> => {
+  const store = getStore()
+  const log: PendingLog = { path, file, text }
+  store.logs = [...store.logs, log]
+  emit(path)
+
+  try {
+    const line = await write()
+    if (line === undefined) throw new Error('la nota diaria no existe')
+
+    log.line = line
+    setTimeout(() => removeLog(log), INDEX_TIMEOUT)
+    emit(path)
+    return true
+  } catch (error) {
+    removeLog(log)
+    reportError(file, error)
+    return false
+  }
+}
+
+/**
+ * Logs about the note in `path` that are not among `logs` yet, newest first.
+ * Logs go at the end of the daily note, so one is there when `logs` reaches
+ * its line.
+ */
+export const getPendingLogs = (path: string, logs: MarkdownListItem[]) =>
+  getStore()
+    .logs.filter(
+      ({ path: logPath, file, line }) =>
+        logPath === path &&
+        (line === undefined ||
+          !logs.some((log) => log.$file === file && log.$line >= line))
+    )
+    .reverse()

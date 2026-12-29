@@ -1,9 +1,11 @@
-import type { MarkdownPage } from '@blacksmithgu/datacore'
+import type { MarkdownListItem, MarkdownPage } from '@blacksmithgu/datacore'
 import { useEffect, useState } from 'preact/hooks'
 import {
   forgetIndexedNotes,
+  getPendingLogs,
   getPendingNotes,
   getPendingUpdate,
+  type PendingLog,
   type PendingNote,
   subscribeToPending,
 } from '../utils/pending'
@@ -50,4 +52,13 @@ export const usePendingNotes = (
   })
 
   return getPendingNotes(folder, pages)
+}
+
+/** Logs being written about the note in `path` that `logs` does not have yet. */
+export const usePendingLogs = (
+  path: string,
+  logs: MarkdownListItem[]
+): PendingLog[] => {
+  usePendingRefresh(path)
+  return getPendingLogs(path, logs)
 }

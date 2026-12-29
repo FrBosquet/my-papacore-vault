@@ -1,12 +1,14 @@
-import type { MarkdownPage } from '@blacksmithgu/datacore'
+import type { MarkdownListItem, MarkdownPage } from '@blacksmithgu/datacore'
 import { DateTime } from 'luxon'
 import {
   forgetIndexedNotes,
+  getPendingLogs,
   getPendingNotes,
   getPendingUpdate,
   getShownValue,
   subscribeToPending,
   trackCreation,
+  trackLog,
   trackUpdate,
   updatePage,
 } from './pending'
@@ -184,5 +186,34 @@ describe('trackCreation', () => {
     expect(file).toBeUndefined()
     expect(getPendingNotes('Tasks', [])).toHaveLength(0)
     expect(notices).toHaveLength(1)
+  })
+})
+
+describe('trackLog', () => {
+  const log = { path: 'a.md', file: 'Journal/2026-12-29.md', text: '12' }
+  const item = (line: number) =>
+    ({ $file: log.file, $line: line }) as MarkdownListItem
+
+  it('is pending until the index reaches its line', async () => {
+    const tracked = trackLog(log, async () => 5)
+    expect(getPendingLogs('a.md', [item(4)])).toHaveLength(1)
+    expect(getPendingLogs('b.md', [])).toHaveLength(0)
+
+    expect(await tracked).toBe(true)
+    expect(getPendingLogs('a.md', [item(4)])).toHaveLength(1)
+    expect(getPendingLogs('a.md', [item(4), item(5)])).toHaveLength(0)
+  })
+
+  it('is removed when it cannot be written', async () => {
+    expect(await trackLog(log, async () => undefined)).toBe(false)
+    expect(getPendingLogs('a.md', [])).toHaveLength(0)
+    expect(notices).toHaveLength(1)
+  })
+
+  it('works with a store created before the logs existed', () => {
+    Object.assign(globalThis, {
+      papacorePendingWrites: { updates: [], notes: [], listeners: new Set() },
+    })
+    expect(getPendingLogs('a.md', [])).toEqual([])
   })
 })

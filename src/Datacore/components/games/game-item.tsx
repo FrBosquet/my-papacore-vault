@@ -1,11 +1,14 @@
 import type { MarkdownListItem, MarkdownPage } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
+import { usePendingLogs } from '../../hooks/pending'
 import { getDailyNoteDatetime } from '../../utils/files'
 import { sortLogsNewestFirst } from '../../utils/logs'
 import {
   cleanAnnotationFromLinks,
   getFrontmatterValue,
 } from '../../utils/markdown'
+import { LIVE_QUERY_SETTINGS } from '../../utils/pending'
+import { LoadingIcon } from '../shared/loading-icon'
 import { WidgetItem } from '../shared/widget'
 
 export const GameItem = ({ game }: { game: MarkdownPage }) => {
@@ -16,8 +19,10 @@ export const GameItem = ({ game }: { game: MarkdownPage }) => {
   const days = start ? Math.floor(-start.diffNow().as('days')) : 0
 
   const annotations = dc.useQuery<MarkdownListItem>(
-    `@list-item AND connected([[${path}]]) AND path("Journal")`
+    `@list-item AND connected([[${path}]]) AND path("Journal")`,
+    LIVE_QUERY_SETTINGS
   )
+  const isLogging = usePendingLogs(path, annotations).length > 0
   const lastAnnotation = sortLogsNewestFirst(annotations)[0]
 
   const annotationDay = lastAnnotation
@@ -49,7 +54,11 @@ export const GameItem = ({ game }: { game: MarkdownPage }) => {
         </span>
         <span className="text-xs text-primary-600 normal-case flex gap-1 items-center">
           anotado {lastAnnotationLabel}{' '}
-          <dc.Icon className="size-3" icon="notebook-pen" />
+          <LoadingIcon
+            className="size-3"
+            icon="notebook-pen"
+            isLoading={isLogging}
+          />
         </span>
       </div>
     </WidgetItem>

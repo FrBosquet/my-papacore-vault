@@ -4,7 +4,8 @@ import {
   getNoteValues,
   type NoteField,
 } from '../../utils/create-note'
-import { getLeaf } from '../../utils/files'
+import { getFileName, getLeaf } from '../../utils/files'
+import { trackCreation } from '../../utils/pending'
 import { Button } from './button'
 import { Dialog, type Props as DialogProps, useDialog } from './dialog'
 import { InputField } from './input-field'
@@ -130,22 +131,23 @@ export const CreateNoteModal = ({
     setError('')
     setIsLoading(true)
 
-    try {
-      const file = await createNote(
-        path,
-        template,
-        getNoteValues(fields, getRawValue)
-      )
-      if (!file) return
+    const values = getNoteValues(fields, getRawValue)
+    const file = await trackCreation(
+      { path, name: getFileName(path) ?? name, values },
+      () =>
+        // This dialog is still open and would cover the notice of a failure
+        createNote(path, template, values).catch((error) => {
+          setError(error instanceof Error ? error.message : String(error))
+          return null
+        })
+    )
 
-      form.reset()
-      close()
-      getLeaf(true).openFile(file)
-    } catch (error) {
-      setError(error instanceof Error ? error.message : String(error))
-    } finally {
-      setIsLoading(false)
-    }
+    setIsLoading(false)
+    if (!file) return
+
+    form.reset()
+    close()
+    getLeaf(true).openFile(file)
   }
 
   return (

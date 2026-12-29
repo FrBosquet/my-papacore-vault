@@ -1,5 +1,6 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import { addLog, createFromTemplate, getFile } from '../../utils/files'
+import { trackLog } from '../../utils/pending'
 import {
   moveToDone,
   moveToInReview,
@@ -36,10 +37,12 @@ const RadioOption = ({
 
 type Props = {
   targetPage: MarkdownPage
+  /** Called right away, while the log is still being saved */
   onSubmit?: () => void
 }
 
 export const LogAnnotationForm = ({ targetPage, onSubmit }: Props) => {
+  const [isSaving, setIsSaving] = dc.useState(false)
   const today = getTodayDatetime()
   const todayPath = getDailyNotePath(today)
   const thisFileLink = targetPage.$link.toString()
@@ -49,6 +52,8 @@ export const LogAnnotationForm = ({ targetPage, onSubmit }: Props) => {
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault()
+    if (isSaving) return
+
     const form = e.currentTarget as HTMLFormElement
     const formData = new FormData(form)
     let logContent = formData.get('log-content') as string
@@ -63,10 +68,8 @@ export const LogAnnotationForm = ({ targetPage, onSubmit }: Props) => {
       throw new Error(`Invalid target day in log form. Check ${targetDay}`)
     }
 
-    let file = getFile(targetPath)
-    if (!file) {
-      file = await createFromTemplate(targetPath, 'daily')
-    }
+    setIsSaving(true)
+    onSubmit?.()
 
     const isTask = targetPage.$path.startsWith('Kanban/Tasks/')
 
@@ -90,14 +93,23 @@ export const LogAnnotationForm = ({ targetPage, onSubmit }: Props) => {
       await moveToDone(targetPage)
     }
 
-    if (file && logContent.trim().length > 0) {
-      const connector = [parentLinkText, thisFileLink].filter(Boolean).join(' ')
+    const text = logContent.trim()
+    const connector = [parentLinkText, thisFileLink].filter(Boolean).join(' ')
+    const isSaved =
+      text.length === 0 ||
+      (await trackLog(
+        { path: targetPage.$path, file: targetPath, text },
+        async () => {
+          if (!getFile(targetPath)) {
+            await createFromTemplate(targetPath, 'daily')
+          }
+          return addLog(targetPath, connector, text)
+        }
+      ))
 
-      await addLog(targetPath, connector, logContent)
-    }
-
-    form.reset()
-    onSubmit?.()
+    setIsSaving(false)
+    // On failure the form keeps what was typed, to try again
+    if (isSaved) form.reset()
   }
 
   return (
@@ -131,6 +143,7 @@ export const LogAnnotationForm = ({ targetPage, onSubmit }: Props) => {
           type="submit"
           tooltip="logear"
           label="Log"
+          isLoading={isSaving}
         />
       </div>
     </form>

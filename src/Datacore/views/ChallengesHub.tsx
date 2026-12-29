@@ -1,33 +1,56 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
-import { ChallengeItem } from '../components/challenges/card'
+import {
+  CHALLENGES_FOLDER,
+  ChallengeItem,
+  ChallengeSkeleton,
+} from '../components/challenges/card'
 import { Card } from '../components/shared/card'
 import { Scroller } from '../components/shared/scroller'
+import { usePendingNotes } from '../hooks/pending'
+import { LIVE_QUERY_SETTINGS } from '../utils/pending'
 
 export const ChallengesHub = () => {
-  const ongoingChallenges = dc.useQuery<MarkdownPage>(`
+  const ongoingChallenges = dc.useQuery<MarkdownPage>(
+    `
     @page
     AND path("Challenges")
     AND start AND !end
-  `)
+  `,
+    LIVE_QUERY_SETTINGS
+  )
 
-  const futureChallenges = dc.useQuery<MarkdownPage>(`
+  const futureChallenges = dc.useQuery<MarkdownPage>(
+    `
     @page
     AND path("Challenges")
     AND !start AND !end
-  `)
+  `,
+    LIVE_QUERY_SETTINGS
+  )
 
   const completedChallenges = dc
-    .useQuery<MarkdownPage>(`
+    .useQuery<MarkdownPage>(
+      `
     @page
     AND path("Challenges")
     AND end
-  `)
+  `,
+      LIVE_QUERY_SETTINGS
+    )
     .sort(
       (a, b) =>
         ((b.value('end') as DateTime)?.toMillis() ?? 0) -
         ((a.value('end') as DateTime)?.toMillis() ?? 0)
     )
+
+  const newChallenges = usePendingNotes(CHALLENGES_FOLDER, [
+    ...ongoingChallenges,
+    ...futureChallenges,
+    ...completedChallenges,
+  ])
+  const newOngoing = newChallenges.filter((note) => note.values.start)
+  const newFuture = newChallenges.filter((note) => !note.values.start)
 
   return (
     <div className="flex flex-col gap-3">
@@ -35,10 +58,13 @@ export const ChallengesHub = () => {
         <header className="flex items-center gap-2 text-green-400">
           <dc.Icon icon="trophy" />
           <h3 className="font-semibold uppercase tracking-wide p-0 m-0">
-            Ongoing Challenges ({ongoingChallenges.length})
+            Ongoing Challenges ({ongoingChallenges.length + newOngoing.length})
           </h3>
         </header>
         <section className="grid xl:grid-cols-3 gap-2">
+          {newOngoing.map((note) => (
+            <ChallengeSkeleton key={note.path} note={note} />
+          ))}
           {ongoingChallenges.map((challenge) => (
             <ChallengeItem key={challenge.$id} challenge={challenge} />
           ))}
@@ -48,10 +74,13 @@ export const ChallengesHub = () => {
         <header className="flex items-center gap-2 text-green-400">
           <dc.Icon icon="trophy" />
           <h3 className="font-semibold uppercase tracking-wide p-0 m-0">
-            Future Challenges ({futureChallenges.length})
+            Future Challenges ({futureChallenges.length + newFuture.length})
           </h3>
         </header>
         <section className="grid xl:grid-cols-3 gap-2">
+          {newFuture.map((note) => (
+            <ChallengeSkeleton key={note.path} note={note} />
+          ))}
           {futureChallenges.map((challenge) => (
             <ChallengeItem key={challenge.$id} challenge={challenge} />
           ))}

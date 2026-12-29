@@ -1,4 +1,4 @@
-import { appendLogLine, sanitizeFilename } from './files'
+import { addLog, appendLogLine, sanitizeFilename } from './files'
 
 describe('sanitizeFilename', () => {
   it('replaces colons and collapses the extra space', () => {
@@ -47,5 +47,22 @@ describe('appendLogLine', () => {
 
   it('writes just the log when the file is empty', () => {
     expect(appendLogLine('', '[[A]]', 'first')).toBe('- [[A]] first')
+  })
+})
+
+describe('addLog', () => {
+  it('returns the line of the log, also when it has several', async () => {
+    let content = '---\n---\n\n- one\n\n'
+    dc.app.vault.getFileByPath = (() => ({})) as never
+    dc.app.vault.read = (async () => content) as never
+    dc.app.vault.modify = (async (_file: unknown, next: string) => {
+      content = next
+    }) as never
+
+    const single = await addLog('d.md', '[[a]]', 'two')
+    expect(content.split('\n')[single as number]).toBe('- [[a]] two')
+
+    const multiline = await addLog('d.md', '[[a]]', 'three\nmore\n')
+    expect(content.split('\n')[multiline as number]).toBe('- [[a]] three')
   })
 })

@@ -1,13 +1,13 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
-import {
-  getFrontmatterValue,
-  setPageFrontmatterValue,
-} from '../../utils/markdown'
+import { usePendingUpdate } from '../../hooks/pending'
+import { getFrontmatterValue } from '../../utils/markdown'
+import { LIVE_QUERY_SETTINGS, updatePage } from '../../utils/pending'
 import { getTaskWeekTagFromDate } from '../../utils/tasks'
 import { getTodayDatetime } from '../../utils/time'
 import { Button } from '../shared/button'
 import { Card } from '../shared/card'
 import { Link } from '../shared/link'
+import { LoadingIcon } from '../shared/loading-icon'
 
 /** Latest summaries shown even when already read. */
 const ALWAYS_VISIBLE = 2
@@ -22,8 +22,11 @@ const isRead = (page: MarkdownPage) =>
   Boolean(getFrontmatterValue(page, 'read'))
 
 const SummaryRow = ({ page }: { page: MarkdownPage }) => {
+  // The only thing that can be changed here is whether it is read
+  const isSaving = usePendingUpdate(page) !== undefined
+
   const handleMarkAsRead = () => {
-    setPageFrontmatterValue(page, 'read', getTodayDatetime())
+    updatePage(page, { read: getTodayDatetime() })
   }
 
   return (
@@ -36,8 +39,13 @@ const SummaryRow = ({ page }: { page: MarkdownPage }) => {
       >
         {page.$name}
       </Link>
-      {isRead(page) ? (
-        <span className="text-xs text-primary-400">Leído</span>
+      {isSaving || isRead(page) ? (
+        <span className="flex items-center gap-1 text-xs text-primary-400">
+          {isSaving && (
+            <LoadingIcon icon="check" isLoading className="size-3" />
+          )}
+          Leído
+        </span>
       ) : (
         <>
           <span className="text-xs font-semibold text-accent">Por leer</span>
@@ -61,11 +69,14 @@ const SummaryRow = ({ page }: { page: MarkdownPage }) => {
 export const TeamWeeklyWidget = () => {
   const currentWeek = getTaskWeekTagFromDate(getTodayDatetime())
 
-  const summaries = dc.useQuery<MarkdownPage>(`
+  const summaries = dc.useQuery<MarkdownPage>(
+    `
     @page
     AND path("Datadog/Weeks")
     AND #team-weekly
-  `)
+  `,
+    LIVE_QUERY_SETTINGS
+  )
 
   // Week tags are zero-padded, so they sort as text
   const newestFirst = [...summaries].sort((a, b) =>

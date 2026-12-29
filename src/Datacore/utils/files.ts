@@ -169,13 +169,18 @@ export const appendLogLine = (
  * @param path - The path of the daily note.
  * @param connector - The links that identify the log.
  * @param text - The content of the log.
+ * @returns The line of the log, counting from 0 like Datacore's `$line`.
  */
 export const addLog = async (path: string, connector: string, text: string) => {
   const file = getFile(path)
   if (!file) return
 
   const fileContent = await dc.app.vault.read(file)
-  await dc.app.vault.modify(file, appendLogLine(fileContent, connector, text))
+  const newContent = appendLogLine(fileContent, connector, text)
+  await dc.app.vault.modify(file, newContent)
+
+  const countLines = (content: string) => content.split('\n').length
+  return countLines(newContent) - countLines(text.trim())
 }
 
 /** Windows-forbidden, macOS `:` (legacy/cross-sync), control chars, Obsidian wikilink hazards. */
