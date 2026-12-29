@@ -1,7 +1,10 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
+import type { TFile } from 'obsidian'
 import type { ComponentChildren } from 'preact'
 import { classMerge } from '../../../utils/classMerge'
 import { getFile, getLeaf, sanitizeFilename } from '../../../utils/files'
+import { GAMES_FOLDER } from '../../../utils/games'
+import { trackCreation, trackUpdate } from '../../../utils/pending'
 import { createNewGame } from '../../../utils/templater'
 import { Button } from '../../shared/button'
 import {
@@ -94,6 +97,7 @@ export const GameStudioModal = ({ file, triggerProps }: Props) => {
     metacritic: (file?.value('metacritic') ?? '') as string,
     price: (file?.value('price') ?? '') as string,
   })
+  const [isSaving, setIsSaving] = dc.useState(false)
   const [errors, setErrors] = dc.useState<Record<string, string>>({})
   const [suggestions, setSuggestions] = dc.useState<
     Partial<Record<SuggestionField, string>>
@@ -133,13 +137,8 @@ export const GameStudioModal = ({ file, triggerProps }: Props) => {
       return
     }
 
-    // If its a new game, create the file
-    const createdFile = !file ? await createNewGame(name) : undefined
-
-    // Edit frontmatter of the file
-    const targetFile = createdFile ?? getFile(`Gaming/Games/${name}.md`)
-    if (targetFile) {
-      await dc.app.fileManager.processFrontMatter(targetFile, (frontmatter) => {
+    const writeValues = (target: TFile) =>
+      dc.app.fileManager.processFrontMatter(target, (frontmatter) => {
         frontmatter.year = year
         writeText(frontmatter, 'released', released)
         writeText(frontmatter, 'developer', developer)
@@ -151,12 +150,36 @@ export const GameStudioModal = ({ file, triggerProps }: Props) => {
         frontmatter.price = +price
       })
 
-      if (isNewGame) {
-        getLeaf(true).openFile(targetFile)
-      }
+    // The button that opens the form loads meanwhile. If it fails, the form
+    // keeps what was typed
+    close()
+    setIsSaving(true)
+
+    const path = `${GAMES_FOLDER}/${name}.md`
+
+    if (isNewGame) {
+      const created = await trackCreation(
+        { path, name, values: {} },
+        async () => {
+          const target = (await createNewGame(name)) ?? getFile(path)
+          if (target) await writeValues(target)
+          return target
+        }
+      )
+      if (created) getLeaf(true).openFile(created)
+    } else {
+      await trackUpdate(
+        file.$path,
+        // Only those that the toolbar shows
+        { hltb: +hltb, metacritic: +metacritic },
+        async () => {
+          const target = getFile(file.$path)
+          if (target) await writeValues(target)
+        }
+      )
     }
 
-    close()
+    setIsSaving(false)
   }
 
   const handleChange: InputOnChange = (e) => {
@@ -326,6 +349,7 @@ export const GameStudioModal = ({ file, triggerProps }: Props) => {
         icon: 'plus',
         size: 'icon-xs',
         ...(triggerProps ?? {}),
+        isLoading: isSaving,
       }}
     >
       <div className="flex h-full gap-4 overflow-hidden">

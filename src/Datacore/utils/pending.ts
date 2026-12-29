@@ -1,6 +1,11 @@
-import type { MarkdownPage } from '@blacksmithgu/datacore'
+import type { Literal, MarkdownPage } from '@blacksmithgu/datacore'
 import type { TFile } from 'obsidian'
 import { getFile } from './files'
+import {
+  type FrontmatterChanges,
+  getFrontmatterValue,
+  setPageFrontmatterValues,
+} from './markdown'
 import { notify } from './notify'
 
 /**
@@ -25,6 +30,13 @@ export type PendingNote = {
   /** The note is in the vault with all its values, but maybe not indexed */
   isCreated: boolean
 }
+
+/**
+ * For the queries of views that also write. Datacore waits 500 ms by default to
+ * group the changes of the index, which is noticeable when the change is your
+ * own.
+ */
+export const LIVE_QUERY_SETTINGS = { debounce: 100 }
 
 type Listener = (path: string) => void
 
@@ -113,6 +125,24 @@ export const trackUpdate = async (
 }
 
 /**
+ * Writes the changes of a page at once, showing them as pending until Datacore
+ * has indexed them.
+ */
+export const updatePage = (page: MarkdownPage, changes: FrontmatterChanges) => {
+  const values: PendingValues = {}
+  for (const [key, value] of Object.entries(changes)) {
+    values[key] =
+      typeof value === 'function'
+        ? value(getFrontmatterValue(page, key))
+        : value
+  }
+
+  return trackUpdate(page.$path, values, () =>
+    setPageFrontmatterValues(page, changes)
+  )
+}
+
+/**
  * The values of `page` that are still being saved, or undefined if there are
  * none. Compares with the page that is given, not with the index, so a view
  * stops loading in the same render that brings it the new values.
@@ -130,6 +160,19 @@ export const getPendingUpdate = (
   if (updates.length === 0) return undefined
   return Object.assign({}, ...updates.map((update) => update.values))
 }
+
+/**
+ * The value a view should show for `key`: the one being saved, if any, or the
+ * one in the index. `key` has to be written as in the update.
+ */
+export const getShownValue = <T extends Literal>(
+  page: MarkdownPage,
+  pending: PendingValues | undefined,
+  key: string
+): T | undefined =>
+  pending && key in pending
+    ? (pending[key] as T | undefined)
+    : getFrontmatterValue<T>(page, key)
 
 const removeNote = (note: PendingNote) => {
   const store = getStore()

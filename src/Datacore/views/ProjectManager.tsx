@@ -11,7 +11,7 @@ import { TaskRowSkeleton } from '../components/tasks/task-skeleton'
 import { usePendingNotes, usePendingUpdates } from '../hooks/pending'
 import { createFromTemplate } from '../utils/files'
 import { useLocalState } from '../utils/local-storage'
-import { trackCreation } from '../utils/pending'
+import { LIVE_QUERY_SETTINGS, trackCreation } from '../utils/pending'
 import {
   type DoneTaskGroup,
   getNewTaskValues,
@@ -21,7 +21,6 @@ import {
   groupTasksByDoneRecency,
   moveToDone,
   type NewTaskValues,
-  TASK_QUERY_SETTINGS,
   TASKS_FOLDER,
   taskSorter,
 } from '../utils/tasks'
@@ -161,7 +160,7 @@ export const ProjectManager = () => {
     `
     @file AND path("Kanban/Tasks") AND parent = [[${thisProject.$name}]]
   `,
-    TASK_QUERY_SETTINGS
+    LIVE_QUERY_SETTINGS
   )
 
   const weekTag = getTaskWeekTagFromDate(getTodayDatetime())

@@ -1,3 +1,5 @@
+export const GAMES_FOLDER = 'Gaming/Games'
+
 export type GameState = 'backlog' | 'bought' | 'playing' | 'finished'
 
 /** Same rules as the State formula of the bases in `Gaming/`. */

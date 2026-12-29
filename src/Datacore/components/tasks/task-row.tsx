@@ -4,6 +4,7 @@ import type { ComponentChildren } from 'preact'
 import { usePendingUpdate } from '../../hooks/pending'
 import { classMerge } from '../../utils/classMerge'
 import { getFrontmatterValue } from '../../utils/markdown'
+import { updatePage } from '../../utils/pending'
 import {
   addToWeek,
   getDateFromWeekTag,
@@ -19,7 +20,6 @@ import {
   moveToOngoing,
   removeFromWeek,
   STATUSES,
-  updateTask,
   type WeekTag,
 } from '../../utils/tasks'
 import { getContextualUpdateLabel, getTodayDatetime } from '../../utils/time'
@@ -237,11 +237,11 @@ export const TaskTimeline = ({
     }
 
     if (action === 'this-week' && status !== 'this-week') {
-      updateTask(task, { status: 'this-week', done: undefined })
+      updatePage(task, { status: 'this-week', done: undefined })
     }
 
     if (action === 'ongoing' && status !== 'ongoing') {
-      updateTask(task, { status: 'ongoing', done: undefined })
+      updatePage(task, { status: 'ongoing', done: undefined })
     }
 
     if (action === 'in-review') {

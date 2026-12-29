@@ -1,12 +1,19 @@
 import type { Link as LinkType } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
-import { months } from '../components/music/utils'
+import { LISTENING_KEY, months, RATING_KEY } from '../components/music/utils'
 import { Button } from '../components/shared/button'
 import type { ContextOption } from '../components/shared/context-menu'
 import { ContextMenu } from '../components/shared/context-menu'
+import { LoadingIcon } from '../components/shared/loading-icon'
 import { Toolbar } from '../components/shared/toolbar'
-import { useFrontmatterState } from '../hooks/frontmatter'
+import { usePendingUpdate } from '../hooks/pending'
 import { getFile, getFileName, getLeaf } from '../utils/files'
+import { getFrontmatterValue } from '../utils/markdown'
+import {
+  getShownValue,
+  LIVE_QUERY_SETTINGS,
+  updatePage,
+} from '../utils/pending'
 import { isPhone } from '../utils/platform'
 import { openSpotifyUrl, playSpotifyUrl, toSpotifyUri } from '../utils/spotify'
 import { getTodayDatetime } from '../utils/time'
@@ -43,7 +50,7 @@ const formatListeningPeriod = (listening: string) => {
 }
 
 export const AlbumPane = () => {
-  const currentFile = dc.useCurrentFile()
+  const currentFile = dc.useCurrentFile(LIVE_QUERY_SETTINGS)
   const phone = isPhone()
   const iconSize = phone ? 'icon' : 'icon-xs'
   const textClassName = phone ? 'text-base' : 'text-xs'
@@ -51,13 +58,25 @@ export const AlbumPane = () => {
   const currentPeriod = toListeningPeriod(today)
   const previousPeriod = toListeningPeriod(today.minus({ months: 1 }))
 
-  const [listening, setListening] = useFrontmatterState<string>('Listening')
-  const [albumUrl] = useFrontmatterState<string>('album')
-  const [artists] = useFrontmatterState<LinkType[]>('artist')
-  const [year] = useFrontmatterState<number>('year')
-  const [rawRating, setRating] = useFrontmatterState<number>('My rating')
+  const pending = usePendingUpdate(currentFile)
+  const isSavingListening = pending !== undefined && LISTENING_KEY in pending
+  const isSavingRating = pending !== undefined && RATING_KEY in pending
 
-  const rating = Number(rawRating) || 0
+  const listening = getShownValue<string>(currentFile, pending, LISTENING_KEY)
+  const albumUrl = getFrontmatterValue<string>(currentFile, 'album')
+  const artists = getFrontmatterValue<LinkType[]>(currentFile, 'artist')
+  const year = getFrontmatterValue<number>(currentFile, 'year')
+  const rating = Number(getShownValue(currentFile, pending, RATING_KEY)) || 0
+  // The star that was clicked: when removing the rating, the one it had
+  const savingStar = isSavingRating
+    ? rating || Number(getFrontmatterValue(currentFile, RATING_KEY))
+    : undefined
+
+  const setListening = (value: string | undefined) =>
+    updatePage(currentFile, { [LISTENING_KEY]: value })
+  const setRating = (value: number | undefined) =>
+    updatePage(currentFile, { [RATING_KEY]: value })
+
   const hasListening = Boolean(listening)
   const isThisMonth = listening === currentPeriod
   const hasSpotifyUrl = Boolean(albumUrl && toSpotifyUri(albumUrl))
@@ -152,16 +171,21 @@ export const AlbumPane = () => {
         <span
           className={`flex items-center gap-1 text-primary-500 ${textClassName}`}
         >
-          <dc.Icon icon="calendar-check" className="size-3" />
+          <LoadingIcon
+            icon="calendar-check"
+            isLoading={isSavingListening}
+            className="size-3"
+          />
           Escuchado en {formatListeningPeriod(listening)}
         </span>
       ) : (
         <Button
           size="sm"
-          icon="calendar-plus"
+          disabled={isSavingListening}
           className={textClassName}
           onClick={() => setListening(currentPeriod)}
         >
+          <LoadingIcon icon="calendar-plus" isLoading={isSavingListening} />
           Este mes
         </Button>
       )}
@@ -171,11 +195,12 @@ export const AlbumPane = () => {
             key={value}
             variant="ghost"
             size={iconSize}
-            icon="star"
             tooltip={`${value}`}
             className={value <= rating ? 'text-yellow-200' : 'text-primary-600'}
             onClick={() => setRating(rating === value ? undefined : value)}
-          />
+          >
+            <LoadingIcon icon="star" isLoading={value === savingStar} />
+          </Button>
         ))}
       </div>
       {options.length > 0 && (
@@ -183,6 +208,7 @@ export const AlbumPane = () => {
           variant="plain"
           className={`flex items-center justify-center ${phone ? 'size-8' : 'size-5'}`}
           options={options as [ContextOption, ...ContextOption[]]}
+          disabled={isSavingListening}
         >
           <dc.Icon
             icon="ellipsis-vertical"

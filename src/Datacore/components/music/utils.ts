@@ -1,5 +1,11 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
-import { getFrontmatterValue } from '../../utils/markdown'
+import { getShownValue, type PendingValues } from '../../utils/pending'
+
+export const ALBUMS_FOLDER = 'Music/Albums'
+
+/** Properties of an album that the views write. */
+export const LISTENING_KEY = 'Listening'
+export const RATING_KEY = 'My rating'
 
 export const sortByLastModified = (a: MarkdownPage, b: MarkdownPage) => {
   return (b.$mtime?.toMillis() ?? 0) - (a.$mtime?.toMillis() ?? 0)
@@ -29,10 +35,21 @@ export type YearsAndMonths = {
   unlisted: MarkdownPage[]
 }
 
-export const buildAlbumHierarchy = (albums: MarkdownPage[]) => {
+/**
+ * Albums by year and month of listening. Those being saved are already placed
+ * in the month they are moving to.
+ */
+export const buildAlbumHierarchy = (
+  albums: MarkdownPage[],
+  getPendingUpdate: (album: MarkdownPage) => PendingValues | undefined
+) => {
   return albums.reduce<YearsAndMonths>(
     (acc, album) => {
-      const listening = getFrontmatterValue<string>(album, 'listening')
+      const listening = getShownValue<string>(
+        album,
+        getPendingUpdate(album),
+        LISTENING_KEY
+      )
 
       if (!listening) {
         acc.unlisted.push(album)

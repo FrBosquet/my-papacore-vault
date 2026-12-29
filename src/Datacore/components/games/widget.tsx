@@ -1,4 +1,5 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
+import { LIVE_QUERY_SETTINGS } from '../../utils/pending'
 import { Card } from '../shared/card'
 import { Link } from '../shared/link'
 import { Scroller } from '../shared/scroller'
@@ -7,7 +8,8 @@ import { GameStudioModal } from './game-studio/game-studio-modal'
 
 export const GameWidget = () => {
   const games = dc.useQuery<MarkdownPage>(
-    `@page AND path("Gaming/Games") AND start AND !end`
+    `@page AND path("Gaming/Games") AND start AND !end`,
+    LIVE_QUERY_SETTINGS
   )
 
   return (

@@ -1,5 +1,6 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
+import { LIVE_QUERY_SETTINGS } from '../../utils/pending'
 import { getTodayDatetime } from '../../utils/time'
 import { Card } from '../shared/card'
 import { Link } from '../shared/link'
@@ -14,7 +15,8 @@ const useMonthAlbums = (period: string) => {
   return dc.useQuery<MarkdownPage>(
     `@page 
       AND path("Music/Albums")
-      AND Listening = "${period}"`
+      AND Listening = "${period}"`,
+    LIVE_QUERY_SETTINGS
   )
 }
 

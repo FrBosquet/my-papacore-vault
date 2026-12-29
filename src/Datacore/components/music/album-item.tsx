@@ -1,9 +1,12 @@
 import type { Link as LinkType, MarkdownPage } from '@blacksmithgu/datacore'
 import type { ComponentChildren } from 'preact'
+import { usePendingUpdate } from '../../hooks/pending'
 import { getFileName } from '../../utils/files'
 import { getFrontmatterValue } from '../../utils/markdown'
+import { getShownValue } from '../../utils/pending'
 import { playSpotifyUrl, toSpotifyUri } from '../../utils/spotify'
 import { WidgetItem } from '../shared/widget'
+import { RATING_KEY } from './utils'
 
 export type Props = {
   album: MarkdownPage
@@ -11,7 +14,9 @@ export type Props = {
 }
 
 export const AlbumItem = ({ album, actions }: Props) => {
-  const rating = getFrontmatterValue<number>(album, 'my rating')
+  const pending = usePendingUpdate(album)
+  // Missing when the rating was removed
+  const rating = Number(getShownValue(album, pending, RATING_KEY)) || 0
   const year = getFrontmatterValue<number>(album, 'year')
   const artist = getFrontmatterValue<LinkType[]>(album, 'artist')
   const albumUrl = getFrontmatterValue<string>(album, 'album')
@@ -59,7 +64,7 @@ export const AlbumItem = ({ album, actions }: Props) => {
           data-hasrating={hasRating}
           className="text-xs normal-case flex gap-1/2 items-center data-[hasrating=true]:text-yellow-200 text-primary-600"
         >
-          {Array(Number(rating))
+          {Array(rating)
             .fill(null)
             .map((_, i) => (
               <dc.Icon key={i} className="size-2" icon="star" />

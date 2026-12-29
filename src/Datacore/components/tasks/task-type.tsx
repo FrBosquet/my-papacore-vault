@@ -2,6 +2,7 @@ import type { MarkdownPage } from '@blacksmithgu/datacore'
 import type { IconName } from 'papacore'
 import { usePendingUpdate } from '../../hooks/pending'
 import { classMerge } from '../../utils/classMerge'
+import { updatePage } from '../../utils/pending'
 import { isPhone } from '../../utils/platform'
 import {
   getTaskComplexity,
@@ -10,7 +11,6 @@ import {
   TASK_TYPES,
   type TaskComplexity,
   type TaskType,
-  updateTask,
 } from '../../utils/tasks'
 import { ContextMenu, type ContextOption } from '../shared/context-menu'
 import { LoadingIcon } from '../shared/loading-icon'
@@ -113,13 +113,13 @@ export const TaskTypeSelect = ({ task }: { task: MarkdownPage }) => {
     ...TASK_TYPES.map((value) => ({
       icon: TASK_TYPE_META[value].icon,
       label: TASK_TYPE_META[value].label,
-      action: () => updateTask(task, { type: value }),
+      action: () => updatePage(task, { type: value }),
     })),
     { type: 'divider' },
     {
       icon: 'circle-dashed',
       label: 'Sin tipo',
-      action: () => updateTask(task, { type: undefined }),
+      action: () => updatePage(task, { type: undefined }),
     },
   ]
 
@@ -158,14 +158,14 @@ export const TaskComplexitySelect = ({ task }: { task: MarkdownPage }) => {
       (value): ContextOption => ({
         icon: 'hourglass',
         label: formatComplexity(value),
-        action: () => updateTask(task, { complexity: value }),
+        action: () => updatePage(task, { complexity: value }),
       })
     ),
     { type: 'divider' },
     {
       icon: 'circle-dashed',
       label: 'Sin complexity',
-      action: () => updateTask(task, { complexity: undefined }),
+      action: () => updatePage(task, { complexity: undefined }),
     },
   ]
 

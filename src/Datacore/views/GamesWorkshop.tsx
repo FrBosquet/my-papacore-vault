@@ -4,6 +4,10 @@ import { GameItem } from '../components/games/game-item'
 import { GameStudioModal } from '../components/games/game-studio/game-studio-modal'
 import { Card } from '../components/shared/card'
 import { Link } from '../components/shared/link'
+import { usePendingNotes } from '../hooks/pending'
+import { classMerge } from '../utils/classMerge'
+import { GAMES_FOLDER } from '../utils/games'
+import { LIVE_QUERY_SETTINGS } from '../utils/pending'
 
 export const GamesWorkshop = () => {
   return (
@@ -26,10 +30,34 @@ export const GamesWorkshop = () => {
   )
 }
 
+/** Includes the games being created, and pulses until they are there. */
+const GameCount = ({
+  count,
+  creating,
+}: {
+  count: number
+  creating: number
+}) => (
+  <p
+    aria-busy={creating > 0}
+    className={classMerge(
+      'text-[4rem] text-gray-400',
+      creating > 0 && 'animate-pulse motion-reduce:animate-none'
+    )}
+  >
+    {count + creating}
+  </p>
+)
+
 const AllGamesCard = () => {
-  const allGames = dc.useQuery<MarkdownPage>(`
+  const allGames = dc.useQuery<MarkdownPage>(
+    `
     @page AND path("Gaming/Games")
-  `)
+  `,
+    LIVE_QUERY_SETTINGS
+  )
+
+  const newGames = usePendingNotes(GAMES_FOLDER, allGames)
 
   return (
     <Card>
@@ -37,7 +65,7 @@ const AllGamesCard = () => {
         path="Gaming/3. All.base"
         className="flex flex-col items-center justify-center"
       >
-        <p className="text-[4rem] text-gray-400"> {allGames.length}</p>
+        <GameCount count={allGames.length} creating={newGames.length} />
         <p className="text-sm text-gray-400">GAMES</p>
       </Link>
     </Card>
@@ -45,9 +73,14 @@ const AllGamesCard = () => {
 }
 
 const PendingGamesCard = () => {
-  const allGames = dc.useQuery<MarkdownPage>(`
+  const allGames = dc.useQuery<MarkdownPage>(
+    `
     @page AND path("Gaming/Games") AND !end AND !score
-  `)
+  `,
+    LIVE_QUERY_SETTINGS
+  )
+
+  const newGames = usePendingNotes(GAMES_FOLDER, allGames)
 
   return (
     <Card>
@@ -55,7 +88,7 @@ const PendingGamesCard = () => {
         path="Gaming/2. Next.base"
         className="flex flex-col items-center justify-center"
       >
-        <p className="text-[4rem] text-gray-400"> {allGames.length}</p>
+        <GameCount count={allGames.length} creating={newGames.length} />
         <p className="text-sm text-gray-400">BACKLOG</p>
       </Link>
     </Card>
@@ -63,9 +96,12 @@ const PendingGamesCard = () => {
 }
 
 const CompletedGamesCard = () => {
-  const completedGames = dc.useQuery<MarkdownPage>(`
+  const completedGames = dc.useQuery<MarkdownPage>(
+    `
     @page AND path("Gaming/Games") AND end AND score AND dateformat(end, "yyyy") = "2026"
-  `)
+  `,
+    LIVE_QUERY_SETTINGS
+  )
 
   return (
     <Card>
@@ -81,9 +117,12 @@ const CompletedGamesCard = () => {
 }
 
 const NowPlayingGamesCard = () => {
-  const nowPlayingGames = dc.useQuery<MarkdownPage>(`
+  const nowPlayingGames = dc.useQuery<MarkdownPage>(
+    `
     @page AND path("Gaming/Games") AND start AND !end
-  `)
+  `,
+    LIVE_QUERY_SETTINGS
+  )
 
   return (
     <Card>
@@ -106,9 +145,12 @@ const NowPlayingGamesCard = () => {
 }
 
 const MalformedGamesCard = () => {
-  const malformedGames = dc.useQuery<MarkdownPage>(`
+  const malformedGames = dc.useQuery<MarkdownPage>(
+    `
     @page AND path("Gaming/Games")
-  `)
+  `,
+    LIVE_QUERY_SETTINGS
+  )
 
   const filteredList = malformedGames.reduce<
     { game: MarkdownPage; errors: string[] }[]

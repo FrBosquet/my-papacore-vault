@@ -1,13 +1,13 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import { usePendingNotes } from '../../hooks/pending'
 import { useLocalState } from '../../utils/local-storage'
+import { LIVE_QUERY_SETTINGS } from '../../utils/pending'
 import {
   getPathFromTag,
   getPendingTasksByMoment,
   getTasksByMoment,
   getTaskWeekTagFromDate,
   getWeekTagWithOffset,
-  TASK_QUERY_SETTINGS,
   TASKS_FOLDER,
   taskSorter,
 } from '../../utils/tasks'
@@ -37,7 +37,7 @@ export const TasksWidget = () => {
     AND path("Kanban/Tasks")
     AND #${weekTag}
   `,
-    TASK_QUERY_SETTINGS
+    LIVE_QUERY_SETTINGS
   )
 
   const tasksNotInThisWeek = dc.useQuery<MarkdownPage>(
@@ -47,7 +47,7 @@ export const TasksWidget = () => {
     AND !["backlog", "in-review", "done", "discarded"].contains(status)
     AND !#${weekTag}
   `,
-    TASK_QUERY_SETTINGS
+    LIVE_QUERY_SETTINGS
   )
 
   const skeletons = getPendingTasksByMoment(

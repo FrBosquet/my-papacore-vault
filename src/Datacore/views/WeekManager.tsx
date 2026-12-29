@@ -7,6 +7,7 @@ import { TaskRowSkeleton } from '../components/tasks/task-skeleton'
 import { WeekSummary } from '../components/tasks/week-summary'
 import { WeekToolbar } from '../components/tasks/week-toolbar'
 import { usePendingNotes, usePendingUpdates } from '../hooks/pending'
+import { LIVE_QUERY_SETTINGS } from '../utils/pending'
 import {
   addToWeek,
   getDateFromWeekTag,
@@ -14,7 +15,6 @@ import {
   getPendingTasksByMoment,
   getTagFromFileName,
   getTasksByMoment,
-  TASK_QUERY_SETTINGS,
   TASKS_FOLDER,
   taskSorter,
 } from '../utils/tasks'
@@ -135,7 +135,7 @@ export const WeekManager = () => {
     AND path("Kanban/Tasks")
     AND #${tag}
   `,
-    TASK_QUERY_SETTINGS
+    LIVE_QUERY_SETTINGS
   )
 
   const tasksNotInThisWeek = dc.useQuery<MarkdownPage>(
@@ -145,7 +145,7 @@ export const WeekManager = () => {
     AND !["backlog", "in-review", "done", "discarded"].contains(status)
     AND !#${tag}
   `,
-    TASK_QUERY_SETTINGS
+    LIVE_QUERY_SETTINGS
   )
 
   const backlogTasks = dc.useQuery<MarkdownPage>(
@@ -154,7 +154,7 @@ export const WeekManager = () => {
     AND path("Kanban/Tasks")
     AND status = "backlog"
   `,
-    TASK_QUERY_SETTINGS
+    LIVE_QUERY_SETTINGS
   )
 
   const getPendingUpdate = usePendingUpdates()

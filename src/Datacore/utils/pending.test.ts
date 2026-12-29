@@ -4,9 +4,11 @@ import {
   forgetIndexedNotes,
   getPendingNotes,
   getPendingUpdate,
+  getShownValue,
   subscribeToPending,
   trackCreation,
   trackUpdate,
+  updatePage,
 } from './pending'
 
 const page = (path: string, mtime: number) =>
@@ -105,6 +107,44 @@ describe('trackUpdate', () => {
     unsubscribe()
     await trackUpdate('a.md', {}, async () => {})
     expect(listener).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('getShownValue', () => {
+  const album = {
+    ...page('a.md', 100),
+    $frontmatter: { listening: { value: '2026 May' } },
+  } as unknown as MarkdownPage
+
+  it('prefers the value being saved, also when it is being removed', () => {
+    const shown = (pending?: Record<string, unknown>) =>
+      getShownValue(album, pending, 'Listening')
+
+    expect(shown()).toBe('2026 May')
+    expect(shown({ 'My rating': 3 })).toBe('2026 May')
+    expect(shown({ Listening: '2026 June' })).toBe('2026 June')
+    expect(shown({ Listening: undefined })).toBeUndefined()
+  })
+})
+
+describe('updatePage', () => {
+  it('writes all the changes at once and keeps them as pending', async () => {
+    vaultHas({ 'a.md': 200 })
+    const frontmatter: Record<string, unknown> = { score: 70, end: 'today' }
+    const processFrontMatter = jest.fn(async (_file, change) =>
+      change(frontmatter)
+    )
+    Object.assign(dc.app, { fileManager: { processFrontMatter } })
+    const note = { ...page('a.md', 100), $file: 'a.md' } as MarkdownPage
+
+    await updatePage(note, { score: 80, end: undefined })
+
+    expect(processFrontMatter).toHaveBeenCalledTimes(1)
+    expect(frontmatter).toEqual({ score: 80 })
+    expect(getPendingUpdate(note)).toEqual({
+      score: 80,
+      end: undefined,
+    })
   })
 })
 

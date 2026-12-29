@@ -1,8 +1,8 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
-import { setPageFrontmatterValue } from '../../utils/markdown'
+import { updatePage } from '../../utils/pending'
 import { AlbumList } from './album-list'
 import { AlbumDialog } from './albums-dialog'
-import { months, type YearString } from './utils'
+import { LISTENING_KEY, months, type YearString } from './utils'
 
 export const AlbumsMonth = ({
   month,
@@ -28,7 +28,7 @@ export const AlbumsMonth = ({
             onClick={(album) => {
               const listening = `${year} ${months[month]}`
 
-              setPageFrontmatterValue(album, 'Listening', listening)
+              updatePage(album, { [LISTENING_KEY]: listening })
             }}
           />
         </header>

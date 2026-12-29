@@ -1,12 +1,14 @@
 import { useReducer, useRef } from 'preact/hooks'
 import type { ContentTransformer } from '../../utils/ContentTransformer'
-import { createFromTemplate, fileExists, getFile } from '../../utils/files'
+import { createFromTemplate, fileExists } from '../../utils/files'
+import { trackCreation } from '../../utils/pending'
 import { getMusicAlbumWiki } from '../../utils/perplexity'
 import type { Album } from '../../utils/spotify'
 import { searchAlbums } from '../../utils/spotify'
 import { Button } from '../shared/button'
 import { Dialog, useDialog } from '../shared/dialog'
 import { useEnvVar } from '../../utils/envvars'
+import { ALBUMS_FOLDER } from './utils'
 
 type State = {
   results: Array<Album>
@@ -140,25 +142,24 @@ export const AddAlbumModal = () => {
       ''
     )
     const fileName = `${safeAlbumName}.md`
-    const filePath = `Music/Albums/${fileName}`
+    const filePath = `${ALBUMS_FOLDER}/${fileName}`
 
     if (fileExists(filePath)) {
       alert('El album ya existe en el vault.')
       return
     }
 
-    try {
-      const artist = source.artists[0]
-      const title = source.name
+    dispatch({ type: 'loading-wiki' })
 
-      dispatch({ type: 'loading-wiki' })
-
-      const wiki = await getMusicAlbumWiki(artist, title, apiKey)
+    const createAlbum = async () => {
+      const wiki = await getMusicAlbumWiki(
+        source.artists[0],
+        source.name,
+        apiKey
+      )
 
       // create the artist files if they don't exist
-      const artists = source.artists
-
-      for (const artist of artists) {
+      for (const artist of source.artists) {
         const artistPath = `Music/Artists/${artist}.md`
 
         if (!fileExists(artistPath)) {
@@ -166,26 +167,36 @@ export const AddAlbumModal = () => {
         }
       }
 
-      await createFromTemplate(
+      return createFromTemplate(
         filePath,
         'album',
         contentTransformer(source, reason ?? '', wiki)
       )
-
-      target.reset()
-      searchFormRef.current?.reset()
-      dispatch({ type: 'reset' })
-      close()
-
-      // navigate to the created file
-      const file = getFile(filePath)
-      if (file) {
-        dc.app.workspace.getLeaf(true).openFile(file)
-      }
-    } catch (error) {
-      dispatch({ type: 'abort' })
-      alert(error instanceof Error ? error.message : error)
     }
+
+    const file = await trackCreation(
+      { path: filePath, name: safeAlbumName, values: {} },
+      () =>
+        // This dialog is still open and would cover the notice of a failure
+        createAlbum().catch((error) => {
+          alert(error instanceof Error ? error.message : error)
+          return null
+        })
+    )
+
+    // On failure the form keeps the album, to try again
+    if (!file) {
+      dispatch({ type: 'abort' })
+      return
+    }
+
+    target.reset()
+    searchFormRef.current?.reset()
+    dispatch({ type: 'reset' })
+    close()
+
+    // navigate to the created file
+    dc.app.workspace.getLeaf(true).openFile(file)
   }
 
   const isLoading = state.state.includes('loading')

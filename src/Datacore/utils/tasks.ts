@@ -1,20 +1,10 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import type { DateTime } from 'luxon'
-import {
-  type FrontmatterChanges,
-  getFrontmatterValue,
-  setPageFrontmatterValues,
-} from './markdown'
-import { type PendingNote, type PendingValues, trackUpdate } from './pending'
+import { type FrontmatterChanges, getFrontmatterValue } from './markdown'
+import { type PendingNote, type PendingValues, updatePage } from './pending'
 import { getDoneRecency, getTodayDatetime } from './time'
 
 export const TASKS_FOLDER = 'Kanban/Tasks'
-
-/**
- * For the queries of task views. Datacore waits 500 ms by default to group the
- * changes of the index, which is noticeable when the change is your own.
- */
-export const TASK_QUERY_SETTINGS = { debounce: 100 }
 
 export const STATUSES = [
   'backlog',
@@ -237,26 +227,8 @@ export const unassignWeekTags = (tags: string[] | undefined): string[] => {
   return result
 }
 
-/**
- * Writes the changes of a task at once, showing them as pending until Datacore
- * has indexed them.
- */
-export const updateTask = (task: MarkdownPage, changes: FrontmatterChanges) => {
-  const values: PendingValues = {}
-  for (const [key, value] of Object.entries(changes)) {
-    values[key] =
-      typeof value === 'function'
-        ? value(getFrontmatterValue(task, key))
-        : value
-  }
-
-  return trackUpdate(task.$path, values, () =>
-    setPageFrontmatterValues(task, changes)
-  )
-}
-
 export const removeFromWeek = (task: MarkdownPage) =>
-  updateTask(task, {
+  updatePage(task, {
     status: 'backlog',
     done: undefined,
     due: undefined,
@@ -290,14 +262,14 @@ const carryIntoWeek = (
 }
 
 export const addToWeek = (task: MarkdownPage, weekTag: WeekTag) =>
-  updateTask(task, {
+  updatePage(task, {
     status: 'this-week',
     done: undefined,
     ...assignToWeek(weekTag),
   })
 
 export const moveToOngoing = (task: MarkdownPage, weekTag?: WeekTag) =>
-  updateTask(task, {
+  updatePage(task, {
     status: 'ongoing',
     done: undefined,
     ...(weekTag ? carryIntoWeek(task, weekTag) : {}),
@@ -309,13 +281,13 @@ const stampDoneIfMissing: FrontmatterChanges[string] = (current) =>
   current ?? getTodayDatetime()
 
 export const moveToInReview = (task: MarkdownPage) =>
-  updateTask(task, { status: 'in-review', done: stampDoneIfMissing })
+  updatePage(task, { status: 'in-review', done: stampDoneIfMissing })
 
 export const moveToDone = (task: MarkdownPage) =>
-  updateTask(task, { status: 'done', done: stampDoneIfMissing })
+  updatePage(task, { status: 'done', done: stampDoneIfMissing })
 
 export const moveToDiscarded = (task: MarkdownPage) =>
-  updateTask(task, {
+  updatePage(task, {
     status: DISCARDED_STATUS,
     done: getTodayDatetime(),
     due: undefined,

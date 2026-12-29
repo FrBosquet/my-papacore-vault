@@ -18,7 +18,8 @@ export const getFrontmatter = (
 
   if (!frontmatter) return undefined
 
-  return frontmatter?.[key]
+  // Datacore stores frontmatter keys lowercased
+  return frontmatter[key.toLowerCase()]
 }
 
 /** Values to write by property: undefined or empty removes the property. */

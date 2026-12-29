@@ -1,6 +1,6 @@
 import type { MarkdownPage } from '@blacksmithgu/datacore'
 import { KanbanBoard } from '../components/tasks/kanban-board'
-import { TASK_QUERY_SETTINGS } from '../utils/tasks'
+import { LIVE_QUERY_SETTINGS } from '../utils/pending'
 
 export const Kanban = () => {
   const tasks = dc.useQuery<MarkdownPage>(
@@ -8,7 +8,7 @@ export const Kanban = () => {
     @page
     AND path("Kanban/Tasks")
   `,
-    TASK_QUERY_SETTINGS
+    LIVE_QUERY_SETTINGS
   )
 
   return <KanbanBoard tasks={tasks} />

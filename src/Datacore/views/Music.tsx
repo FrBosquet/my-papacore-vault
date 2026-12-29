@@ -7,14 +7,26 @@ import { SongViz } from '../components/music/song-viz'
 import { buildAlbumHierarchy, type YearString } from '../components/music/utils'
 import { Button } from '../components/shared/button'
 import { useFrontmatterState } from '../hooks/frontmatter'
+import { usePendingUpdates } from '../hooks/pending'
+import { LIVE_QUERY_SETTINGS } from '../utils/pending'
 
 export const Music = () => {
-  const [mode, setMode] = useFrontmatterState<'song' | 'album'>('mode', 'album')
-  const [time, setTime] = useFrontmatterState<'month' | 'year'>('time', 'month')
+  const [mode, setMode, isSavingMode] = useFrontmatterState<'song' | 'album'>(
+    'mode',
+    'album'
+  )
+  const [time, setTime, isSavingTime] = useFrontmatterState<'month' | 'year'>(
+    'time',
+    'month'
+  )
 
-  const albums = dc.useQuery<MarkdownPage>(`@page AND path("Music/Albums")`)
+  const albums = dc.useQuery<MarkdownPage>(
+    `@page AND path("Music/Albums")`,
+    LIVE_QUERY_SETTINGS
+  )
+  const getPendingUpdate = usePendingUpdates()
 
-  const albumList = buildAlbumHierarchy(albums)
+  const albumList = buildAlbumHierarchy(albums, getPendingUpdate)
 
   const years = Object.keys(albumList).sort(
     (a, b) => parseInt(a, 10) - parseInt(b, 10)
@@ -27,6 +39,7 @@ export const Music = () => {
           <Button
             size="sm"
             disabled={mode === 'song'}
+            isLoading={isSavingMode && mode !== 'song'}
             onClick={() => setMode('song')}
           >
             Cancion
@@ -34,6 +47,7 @@ export const Music = () => {
           <Button
             size="sm"
             disabled={mode === 'album'}
+            isLoading={isSavingMode && mode !== 'album'}
             onClick={() => setMode('album')}
           >
             Album
@@ -43,6 +57,7 @@ export const Music = () => {
           <Button
             size="sm"
             disabled={time === 'month'}
+            isLoading={isSavingTime && time !== 'month'}
             onClick={() => setTime('month')}
           >
             Mes
@@ -50,6 +65,7 @@ export const Music = () => {
           <Button
             size="sm"
             disabled={time === 'year'}
+            isLoading={isSavingTime && time !== 'year'}
             onClick={() => setTime('year')}
           >
             Año
